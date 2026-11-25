@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 8" width="78" height="8" shape-rendering="crispEdges">
+  <title>Osiel Oliveira</title>
+  <defs>
+    <path id="O" d="M1 0h3v1h-3zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h2v1h-2zM3 3h2v1h-2zM0 4h2v1h-2zM3 4h2v1h-2zM0 5h2v1h-2zM3 5h2v1h-2zM1 6h3v1h-3z"/>
+    <path id="S" d="M1 0h4v1h-4zM0 1h2v1h-2zM0 2h2v1h-2zM1 3h3v1h-3zM3 4h2v1h-2zM3 5h2v1h-2zM0 6h4v1h-4z"/>
+    <path id="I" d="M0 0h4v1h-4zM1 1h2v1h-2zM1 2h2v1h-2zM1 3h2v1h-2zM1 4h2v1h-2zM1 5h2v1h-2zM0 6h4v1h-4z"/>
+    <path id="E" d="M0 0h5v1h-5zM0 1h2v1h-2zM0 2h2v1h-2zM0 3h4v1h-4zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h5v1h-5z"/>
+    <path id="L" d="M0 0h2v1h-2zM0 1h2v1h-2zM0 2h2v1h-2zM0 3h2v1h-2zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h5v1h-5z"/>
+    <path id="V" d="M0 0h2v1h-2zM3 0h2v1h-2zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h2v1h-2zM3 3h2v1h-2zM0 4h2v1h-2zM3 4h2v1h-2zM1 5h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/>
+    <path id="R" d="M0 0h4v1h-4zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h4v1h-4zM0 4h3v1h-3zM0 5h2v1h-2zM3 5h1v1h-1zM0 6h2v1h-2zM3 6h2v1h-2z"/>
+    <path id="A" d="M1 0h3v1h-3zM0 1h2v1h-2zM3 1h2v1h-2zM0 2h2v1h-2zM3 2h2v1h-2zM0 3h5v1h-5zM0 4h2v1h-2zM3 4h2v1h-2zM0 5h2v1h-2zM3 5h2v1h-2zM0 6h2v1h-2zM3 6h2v1h-2z"/>
+    <g id="nome">
+      <use href="#O" x="0"/><use href="#S" x="6"/><use href="#I" x="12"/><use href="#E" x="17"/><use href="#L" x="23"/><use href="#O" x="33"/><use href="#L" x="39"/><use href="#I" x="45"/><use href="#V" x="50"/><use href="#E" x="56"/><use href="#I" x="62"/><use href="#R" x="67"/><use href="#A" x="73"/>
+    </g>
+  </defs>
+  <use href="#nome" y="1" fill="#805888"/>
+  <use href="#nome" fill="#f7d7ef"/>
+</svg>

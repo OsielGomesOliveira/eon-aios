@@ -1,0 +1,90 @@
+/* Seleção de um valor entre opções fixas. A cor acompanha o ambiente do painel. */
+.seletor-eon {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--espaco-do-seletor, 7px 10px);
+  border: 2px solid var(--linha);
+  border-radius:0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+.seletor-eon:enabled:hover, .seletor-eon:open {
+  border-color: color-mix(in srgb, var(--acento) 56%, var(--face));
+}
+.seletor-eon:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.seletor-eon:disabled { opacity: .6 }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .seletor-eon, .seletor-eon::picker(select) { appearance: base-select }
+  .seletor-eon {
+    align-items: center;
+    gap: 9px;
+    background: color-mix(in srgb, var(--acento) 5%, var(--fundo));
+  }
+  .seletor-eon::picker-icon {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 6px;
+    margin-inline-start: auto;
+    background: var(--acento);
+    clip-path: polygon(0 0,20% 0,20% 33%,40% 33%,40% 67%,60% 67%,60% 33%,80% 33%,80% 0,100% 0,100% 33%,80% 33%,80% 67%,60% 67%,60% 100%,40% 100%,40% 67%,20% 67%,20% 33%,0 33%);
+  }
+  .seletor-eon:open::picker-icon { transform: scaleY(-1) }
+  .seletor-eon::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: min(anchor-size(width), calc(100vw - 16px));
+    max-inline-size: calc(100vw - 16px);
+    max-block-size: min(19rem, 48dvh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 2px solid color-mix(in srgb, var(--acento) 35%, var(--face));
+    border-radius:0;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--acento) 8%, var(--face)), var(--face) 75%);
+    color: var(--texto);
+    box-shadow: 4px 4px 0 #00000066;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--mudo) transparent;
+  }
+  .seletor-eon option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 9px;
+    border-radius:0;
+    font: 500 13px/1.4 Geist, system-ui, sans-serif;
+    text-transform: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: var(--cursor-mao);
+  }
+  .seletor-eon option:checked {
+    background: color-mix(in srgb, var(--acento) 13%, var(--face));
+    color: var(--acento);
+    font-weight: 650;
+  }
+  .seletor-eon option::checkmark {
+    content: "";
+    order: 1;
+    margin-inline-start: auto;
+    flex: none;
+    width: 10px;
+    height: 8px;
+    background: currentColor;
+    clip-path: polygon(0 25%,20% 25%,20% 50%,40% 50%,40% 25%,60% 25%,60% 0,100% 0,100% 25%,80% 25%,80% 50%,60% 50%,60% 75%,40% 75%,40% 100%,20% 100%,20% 75%,0 75%);
+  }
+  .seletor-eon option:enabled:hover { background-color: color-mix(in srgb, var(--acento) 16%, var(--face)) }
+  .seletor-eon option:focus-visible { outline: 1px solid var(--acento); outline-offset: -2px }
+  .seletor-eon option:disabled { color: var(--mudo); cursor: var(--cursor-seta) }
+  @media (forced-colors: active) {
+    .seletor-eon::picker-icon, .seletor-eon option::checkmark { background: ButtonText; forced-color-adjust: none }
+  }
+}

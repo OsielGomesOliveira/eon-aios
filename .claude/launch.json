@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "eon-aios",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8642",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "src"
+      ],
+      "port": 8642
+    },
+    {
+      "name": "esbocos",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8644",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "esbocos"
+      ],
+      "port": 8644
+    }
+  ]
+}

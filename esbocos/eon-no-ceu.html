@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esboço · O EON no céu da rua</title>
+<style>
+  :root{--fundo:#17141b;--texto:#f9f4ed;--mudo:#c7bcc6;--linha:#ffffff24;--acento:#ffc4ab;--halo:#451d2f}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--texto);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background-color:#2a1a26;background-image:linear-gradient(142deg,#3a2a40,transparent 58%,#3c1b2b)}
+  main{width:min(1180px,92%);margin:0 auto;padding:20px 0 40px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+  h1{font-size:15px;margin:0;margin-right:auto;letter-spacing:.04em}
+  h1 small{display:block;color:var(--mudo);font-weight:400;font-size:12px;letter-spacing:0}
+  button{font:inherit;color:var(--texto);background:#ffffff0d;border:2px solid var(--linha);padding:6px 10px;cursor:pointer}
+  button:hover,button:focus-visible{border-color:var(--acento);outline:0}
+  kbd{font:600 10px/1 ui-monospace,monospace;color:var(--acento);border:2px solid var(--linha);padding:2px 4px}
+  #palco{border:2px solid var(--linha);background:#19152b;display:flex;justify-content:center;overflow:hidden}
+  #moldura{position:relative;line-height:0}
+  #cena{display:block;image-rendering:pixelated}
+  #pinguim{position:absolute;pointer-events:none;background:var(--pinguim) 0 0/800% 1000% no-repeat;image-rendering:pixelated}
+  #legenda{margin:10px 0 0;min-height:1.45em;text-align:center;color:var(--mudo);text-transform:uppercase;font-size:11px;letter-spacing:.12em}
+  #placas{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin-top:12px}
+  .placa{display:flex;align-items:center;gap:7px;min-width:0;text-align:left;padding:7px 8px;opacity:.35;transition:opacity .25s steps(3)}
+  .placa.acesa{opacity:1}
+  .placa strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .placa small{display:block;color:var(--mudo);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .placa span{min-width:0}
+  .nota{color:var(--mudo);font-size:12px;margin:18px 0 0;max-width:70ch}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>O EON no céu da rua<small>Esboço para escolher. Nada disto está no app ainda.</small></h1>
+    <button type="button" id="rever">Rever a abertura <kbd>R</kbd></button>
+    <button type="button" id="cor">Cor: holograma <kbd>C</kbd></button>
+  </header>
+  <div id="palco"><div id="moldura"><canvas id="cena" role="img" aria-label="A rua do vault com a cabeça do pinguim-robô no céu e os lugares orbitando em volta"></canvas><div id="pinguim" aria-hidden="true"></div></div></div>
+  <p id="legenda" role="status"></p>
+  <div id="placas"></div>
+  <p class="nota">A cabeça foi convertida da sua foto para uma grade de 75 × 66 pixels; os olhos foram redesenhados à mão. Qualquer tecla pula a abertura. Os números e as placas usam dados de exemplo.</p>
+</main>
+<style>#pinguim{--pinguim:url("data:image/png;base64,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")}</style>
+<script>
+// A rua do Início: cada lugar do vault é uma construção, vista de lado, numa grade de pixels de 128 de altura.
+// O céu de cima é o do dia (clima e constelação). O correio é a Entrada, a oficina são os Projetos, a vila são as Areas, a biblioteca os Resources, o sótão o
+// Archive e a banca as Novidades; cada lugar próprio no menu ganha uma torre, e a placa no fim leva às Notas.
+// As construções mostram o estado do vault: cartas no correio, janelas acesas na oficina, luzes na banca.
+// Aqui ficam as regras puras: o estado de cada construção, onde ela fica e como se pinta.
+
+const ALTURA_DA_RUA = 128;
+const CHAO_DA_RUA = 112;
+const LARGURA_MINIMA_DA_RUA = 380;
+
+// As construções, na ordem da rua. `lugar` é a página que a construção abre; `alto` é a altura acima do chão.
+const CONSTRUCOES_DA_RUA = {
+  correio:{largura:46, alto:42}, oficina:{largura:58, alto:56}, vila:{largura:52, alto:31},
+  biblioteca:{largura:54, alto:48}, sotao:{largura:40, alto:58}, banca:{largura:44, alto:34},
+  torre:{largura:34, alto:58}, placa:{largura:14, alto:24}
+};
+
+const contarNaRua = (n, uma, varias) => n + ' ' + (n === 1 ? uma : varias);
+
+// Os dados do vault viram as construções da rua, com o que cada uma mostra e diz.
+// `dados`: {entrada:{total, cartas}, projetos:{ativos, atrasados, total}, areas:{pastas, notas},
+// resources:{notas, recentes}, archive:{notas, recentes}, novidades:{total, hoje}, proprios:[{id, nome, notas}],
+// notas:{total}, teclas:{entrada:'0', ...}}.
+function construcoesDaRua(dados) {
+  const {entrada, projetos, areas, resources, archive, novidades, proprios = [], notas, teclas = {}} = dados;
+  const lista = [
+    {id:'entrada', arte:'correio', nome:'Entrada', predio:'Correio', estado:entrada,
+      rotulo:entrada.total ? contarNaRua(entrada.total, 'carta', 'cartas')+(entrada.cartas ? ' · carta da semana' : '') : 'Caixa vazia'},
+    {id:'projetos', arte:'oficina', nome:'Projetos', predio:'Oficina', estado:projetos,
+      rotulo:projetos.ativos ? contarNaRua(projetos.ativos, 'ativo', 'ativos')+(projetos.atrasados ? ' · '+contarNaRua(projetos.atrasados, 'atrasado', 'atrasados') : '') :
+        projetos.total ? contarNaRua(projetos.total, 'projeto', 'projetos') : 'Sem projetos'},
+    {id:'areas', arte:'vila', nome:'Areas', predio:'Vila', estado:areas,
+      rotulo:areas.pastas ? contarNaRua(areas.pastas, 'área', 'áreas') : contarNaRua(areas.notas, 'nota', 'notas')},
+    {id:'resources', arte:'biblioteca', nome:'Resources', predio:'Biblioteca', estado:resources,
+      rotulo:contarNaRua(resources.notas, 'nota', 'notas')+(resources.recentes ? ' · '+contarNaRua(resources.recentes, 'nova', 'novas') : '')},
+    {id:'archive', arte:'sotao', nome:'Archive', predio:'Sótão', estado:archive,
+      rotulo:contarNaRua(archive.notas, 'nota', 'notas')+(archive.recentes ? ' · '+contarNaRua(archive.recentes, 'guardada', 'guardadas')+' na semana' : '')},
+    {id:'novidades', arte:'banca', nome:'Novidades', predio:'Banca', estado:novidades,
+      rotulo:novidades.hoje ? contarNaRua(novidades.hoje, 'edição nova', 'edições novas') : contarNaRua(novidades.total, 'edição', 'edições')},
+    ...proprios.map((lugar, i) => ({id:lugar.id, arte:'torre', nome:lugar.nome, predio:'Torre', estado:{...lugar, cor:i},
+      rotulo:contarNaRua(lugar.notas, 'nota', 'notas')})),
+    {id:'notas', arte:'placa', nome:'Notas', predio:'Placa', estado:notas, rotulo:contarNaRua(notas.total, 'nota', 'notas')}
+  ];
+  return lista.map(c => ({...c, tecla:teclas[c.id] ?? '', ...CONSTRUCOES_DA_RUA[c.arte]}));
+}
+
+// A escala é inteira (cada pixel da arte vira um quadrado igual) e a rua ocupa a largura toda: a arte tem a
+// largura que cabe, com as construções espalhadas por igual entre as bordas.
+function medidasDaRua(larguraNaTela, larguras) {
+  const ocupado = larguras.reduce((soma, l) => soma + l, 0) + 4 * (larguras.length + 1);
+  const escala = Math.max(1, Math.floor(larguraNaTela / Math.max(LARGURA_MINIMA_DA_RUA, ocupado)));
+  const largura = Math.max(ocupado, Math.floor(larguraNaTela / escala));
+  const vao = (largura - larguras.reduce((soma, l) => soma + l, 0)) / (larguras.length + 1);
+  let x = vao;
+  const posicoes = larguras.map(l => { const aqui = Math.round(x); x += l + vao; return aqui; });
+  return {escala, largura, posicoes, vao};
+}
+
+// O pinguim anda na rua com o pixel um degrau menor que o da cena (nunca menos de 1 px), para caber como gente
+// na calçada: na escala 3 ele fica com o tamanho do dock (2 px) e mede cerca de metade da altura do correio.
+const escalaDoPinguimNaRua = escala => Math.max(1, escala - 1);
+
+// O pincel: retângulos de pixels inteiros numa grade.
+function pincelDaRua(ctx) {
+  const b = (x, y, w, h, cor) => { if (w > 0 && h > 0) { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), w, h); } };
+  // Um telhado de duas águas: degraus de 1 pixel de altura, do cume (y) até a largura w.
+  const telhado = (x, y, w, cor) => {
+    const meio = x + w / 2;
+    for (let i = 0; ; i++) {
+      const meia = i + 1;
+      if (meia * 2 > w + 2) break;
+      b(meio - meia, y + i, meia * 2, 1, cor);
+    }
+  };
+  return {b, telhado};
+}
+
+const LUZ_DA_RUA = '#f2c37f', APAGADA_DA_RUA = '#2a2538';
+
+const ARTES_DA_RUA = {
+  correio({b}, x, chao, {total = 0, cartas = 0}) {
+    b(x, chao - 38, 46, 38, '#6c5266');
+    for (let y = chao - 35, linha = 0; y < chao; y += 4, linha++) {
+      b(x, y, 46, 1, '#5e4659');
+      for (let jx = x + (linha % 2 ? 3 : 7); jx < x + 46; jx += 8) b(jx, y - 3, 1, 3, '#5e4659');
+    }
+    b(x - 2, chao - 41, 50, 3, '#3b3550'); b(x - 2, chao - 42, 50, 1, '#4a4962');
+    b(x + 15, chao - 37, 16, 9, '#24233a'); b(x + 18, chao - 35, 10, 6, '#fff4d4');
+    for (let i = 0; i < 5; i++) { b(x + 18 + i, chao - 35 + i, 1, 1, '#4a4962'); b(x + 27 - i, chao - 35 + i, 1, 1, '#4a4962'); }
+    b(x + 17, chao - 22, 12, 1, '#3b3550'); b(x + 18, chao - 21, 10, 21, '#1b1a29'); b(x + 20, chao - 19, 6, 4, total ? LUZ_DA_RUA : '#3b3550');
+    for (const wx of [x + 4, x + 33]) { b(wx, chao - 25, 9, 11, '#24233a'); b(wx + 1, chao - 24, 7, 9, total ? LUZ_DA_RUA : APAGADA_DA_RUA); b(wx + 4, chao - 24, 1, 9, '#24233a'); b(wx - 1, chao - 14, 11, 1, '#4a4962'); }
+    // A caixa de correio vermelha, na calçada.
+    b(x + 38, chao - 12, 4, 1, '#d8574a'); b(x + 37, chao - 11, 6, 11, '#d8574a'); b(x + 42, chao - 11, 1, 11, '#a8433a'); b(x + 38, chao - 8, 4, 1, '#1b1a29');
+    // A pilha de cartas que esperam: uma por nota, até seis; a carta da semana leva o selo vermelho.
+    const pilha = Math.min(total, 6);
+    for (let i = 0; i < pilha; i++) {
+      const ex = x + 4 + (i % 2), ey = chao - 5 - i * 3;
+      b(ex, ey, 8, 5, '#fff4d4'); b(ex, ey + 4, 8, 1, '#d9c9a6'); b(ex + 3, ey + 1, 2, 1, '#4a4962');
+      if (cartas && i === pilha - 1) b(ex + 3, ey + 2, 2, 2, '#d8574a');
+    }
+  },
+  oficina({b}, x, chao, {ativos = 0, atrasados = 0}) {
+    b(x, chao - 40, 58, 40, '#574b70');
+    for (let t = 0; t < 3; t++) {
+      const tx = x + t * 19;
+      b(tx, chao - 50, 2, 10, ativos ? LUZ_DA_RUA : APAGADA_DA_RUA);
+      for (let c = 0; c < 18; c++) { const h = 10 - Math.floor(c * 10 / 18); b(tx + 2 + c, chao - 40 - h, 1, h, '#3b3550'); }
+    }
+    b(x - 1, chao - 41, 60, 1, '#2a2440');
+    for (let i = 0; i < 5; i++) {
+      const wx = x + 4 + i * 10;
+      const acesa = i < ativos, vermelha = i < atrasados;
+      b(wx, chao - 34, 9, 11, '#3b3550'); b(wx + 1, chao - 33, 7, 9, vermelha ? '#e0705a' : acesa ? LUZ_DA_RUA : APAGADA_DA_RUA); b(wx + 4, chao - 33, 1, 9, '#3b3550');
+    }
+    b(x + 18, chao - 22, 22, 4, '#8b6a52'); b(x + 27, chao - 21, 4, 2, LUZ_DA_RUA);
+    b(x + 20, chao - 18, 18, 18, '#3b3550'); for (let y = chao - 17; y < chao; y += 3) b(x + 20, y, 18, 1, '#4a4962');
+    b(x + 46, chao - 14, 7, 14, '#1b1a29'); b(x + 51, chao - 8, 1, 1, LUZ_DA_RUA);
+    b(x + 50, chao - 56, 5, 9, '#4a3a4c'); b(x + 49, chao - 57, 7, 1, '#3b3550');
+    if (ativos) { b(x + 51, chao - 60, 3, 2, '#8c8a99aa'); b(x + 53, chao - 64, 4, 3, '#8c8a9977'); b(x + 55, chao - 69, 5, 3, '#8c8a9944'); }
+    if (atrasados) { b(x + 8, chao - 53, 2, 3, '#d8574a'); b(x + 7, chao - 50, 4, 1, '#3b3550'); }
+  },
+  vila({b, telhado}, x, chao, {pastas = 0, notas = 0}) {
+    const janela = (wx, wy, w, i) => b(wx, wy, w, w, i < Math.min(pastas || (notas ? 1 : 0), 4) ? LUZ_DA_RUA : '#2f2a46');
+    b(x + 1, chao - 20, 20, 20, '#7d6c91'); telhado(x, chao - 31, 22, '#c9654e'); b(x + 15, chao - 30, 3, 6, '#4a3a4c');
+    b(x + 9, chao - 9, 5, 9, '#2f2a46'); janela(x + 3, chao - 16, 5, 0); janela(x + 15, chao - 16, 5, 1);
+    b(x + 26, chao - 8, 2, 8, '#5a4636'); b(x + 23, chao - 21, 8, 11, '#3f6c5d'); b(x + 22, chao - 18, 10, 6, '#3f6c5d'); b(x + 24, chao - 20, 3, 2, '#5c8f6a');
+    b(x + 33, chao - 17, 18, 17, '#8b7a74'); telhado(x + 32, chao - 27, 20, '#574b70');
+    b(x + 39, chao - 8, 4, 8, '#2f2a46'); janela(x + 35, chao - 13, 4, 2); janela(x + 46, chao - 13, 4, 3);
+    b(x, chao - 3, 52, 1, '#5c8f6a');
+  },
+  biblioteca({b, telhado}, x, chao, {recentes = 0}) {
+    b(x, chao - 3, 54, 3, '#8b7a74'); b(x + 2, chao - 5, 50, 2, '#9a8a83');
+    b(x + 4, chao - 34, 46, 29, '#2b2433');
+    const lombadas = ['#c9654e', '#7d9a96', LUZ_DA_RUA, '#c9c5ff', '#8b6a52'];
+    for (const sx of [x + 10, x + 32]) for (let j = 0; j < 8; j++) b(sx + j, chao - 26 + (j % 3), 1, 7 - (j % 3), lombadas[j % lombadas.length]);
+    b(x + 24, chao - 20, 6, 15, '#1b1a29');
+    if (recentes) { b(x + 18, chao - 30, 2, 2, LUZ_DA_RUA); b(x + 34, chao - 30, 2, 2, LUZ_DA_RUA); b(x + 25, chao - 17, 4, 3, LUZ_DA_RUA); }
+    for (let i = 0; i < 5; i++) { const cx = x + 5 + i * 11; b(cx - 1, chao - 35, 6, 1, '#e9c48c'); b(cx, chao - 34, 4, 29, '#e9c48c'); b(cx + 3, chao - 34, 1, 29, '#c9a46c'); }
+    b(x + 2, chao - 38, 50, 3, '#e9c48c'); b(x + 2, chao - 35, 50, 1, '#c9a46c');
+    telhado(x + 1, chao - 48, 52, '#e9c48c'); telhado(x + 11, chao - 44, 32, '#c9a46c'); b(x + 25, chao - 42, 4, 3, '#2b2433');
+  },
+  sotao({b, telhado}, x, chao, {recentes = 0}) {
+    b(x + 2, chao - 38, 36, 38, '#5c4f58'); for (let y = chao - 34; y < chao; y += 4) b(x + 2, y, 36, 1, '#54475a');
+    telhado(x, chao - 58, 40, '#3c333b'); b(x + 28, chao - 56, 4, 10, '#4a3a4c');
+    b(x + 17, chao - 51, 6, 6, '#2b2731'); b(x + 18, chao - 50, 4, 4, recentes ? '#fbeac0' : '#4a4152'); b(x + 20, chao - 50, 1, 4, '#2b2731'); b(x + 18, chao - 48, 4, 1, '#2b2731');
+    for (const wx of [x + 7, x + 26]) { b(wx, chao - 31, 7, 9, '#3c333b'); b(wx + 1, chao - 30, 5, 7, '#2b2731'); b(wx - 1, chao - 22, 9, 1, '#8b7a74'); }
+    b(x + 16, chao - 15, 8, 15, '#2b2731'); b(x + 22, chao - 8, 1, 1, '#a9744f');
+    b(x + 31, chao - 6, 7, 6, '#a9744f'); b(x + 32, chao - 11, 6, 5, '#b98a60'); b(x + 34, chao - 6, 1, 6, '#e7c48f'); b(x + 34, chao - 11, 1, 5, '#e7c48f');
+  },
+  banca({b}, x, chao, {total = 0, hoje = 0}) {
+    b(x + 2, chao - 21, 40, 21, '#3d5862'); b(x, chao - 10, 44, 3, '#2f4148');
+    const capas = ['#d8574a', LUZ_DA_RUA, '#c9c5ff', '#fff4d4', '#7d9a96', '#e29c4c'];
+    for (let k = 0; k < Math.min(7, Math.max(total, 3)); k++) { b(x + 5 + k * 5, chao - 19, 4, 7, capas[k % capas.length]); b(x + 6 + k * 5, chao - 17, 2, 1, '#2f4148'); }
+    b(x, chao - 30, 44, 2, '#2f4148'); b(x + 12, chao - 34, 20, 4, '#e29c4c'); b(x + 14, chao - 33, 16, 2, '#7a4a2a');
+    for (let i = 0; i < 11; i++) { const cor = i % 2 ? '#fff5d2' : '#c4734f'; b(x + i * 4, chao - 28, 4, 5, cor); b(x + i * 4 + 1, chao - 23, 2, 1, cor); }
+    for (let i = 0; i < 8; i++) b(x + 3 + i * 5, chao - 22, 1, 1, hoje ? '#fff3c4' : '#4a4962');
+    b(x + 4, chao - 7, 36, 7, '#2f4148'); b(x + 34, chao - 5, 8, 5, '#e8e1cf'); b(x + 34, chao - 3, 8, 1, '#c9c2b0');
+  },
+  torre({b}, x, chao, {cor = 0}) {
+    const bandeiras = ['#d8574a', '#7d9a96', '#e29c4c', '#c9c5ff', '#5c8f6a'];
+    b(x, chao - 16, 9, 16, '#4a4962'); b(x + 25, chao - 12, 9, 12, '#4a4962');
+    b(x + 8, chao - 46, 18, 46, '#3a3354'); b(x + 24, chao - 46, 2, 46, '#2f2a46');
+    for (let i = 0; i < 5; i++) b(x + 8 + i * 4, chao - 49, 2, 3, '#3a3354');
+    b(x + 16, chao - 58, 1, 9, '#14121c'); b(x + 17, chao - 58, 7, 4, bandeiras[cor % bandeiras.length]);
+    b(x + 15, chao - 39, 4, 6, LUZ_DA_RUA); b(x + 15, chao - 27, 4, 6, LUZ_DA_RUA); b(x + 13, chao - 10, 8, 10, '#1b1a29'); b(x + 14, chao - 11, 6, 1, '#1b1a29');
+  },
+  placa({b}, x, chao) {
+    b(x + 6, chao - 22, 2, 22, '#8b6a52'); b(x, chao - 24, 14, 7, '#c9a46c'); b(x, chao - 18, 14, 1, '#8b6a52');
+    b(x + 2, chao - 21, 8, 1, '#3b3550'); b(x + 8, chao - 22, 1, 3, '#3b3550'); b(x + 9, chao - 21, 1, 1, '#3b3550');
+  }
+};
+
+// O fundo da rua: o céu em faixas com estrelas, a cidade ao longe, os postes, a calçada e o asfalto.
+function pintarRua(ctx, {largura, posicoes, construcoes, sortear}) {
+  const pincel = pincelDaRua(ctx);
+  const {b} = pincel;
+  const faixas = [[0, '#19152b'], [26, '#1c1830'], [50, '#221d36'], [72, '#2a2440'], [92, '#332b4a']];
+  faixas.forEach(([y, cor], i) => {
+    const fim = faixas[i + 1]?.[0] ?? CHAO_DA_RUA;
+    b(0, y, largura, fim - y, cor);
+    if (i) for (let px = (y % 2); px < largura; px += 2) b(px, y, 1, 1, faixas[i - 1][1]);
+  });
+  for (let i = 0; i < Math.round(largura / 9); i++) b(sortear(0, largura - 1), sortear(1, 70), 1, 1, sortear(0, 3) ? '#fff3c4aa' : '#c9c5ff99');
+  for (let x = -4; x < largura;) {
+    const w = sortear(8, 22), h = sortear(8, 26);
+    b(x, CHAO_DA_RUA - 6 - h, w, h + 6, '#231e35');
+    x += w + sortear(0, 3);
+  }
+  for (let x = -6; x < largura;) {
+    const w = sortear(10, 26), h = sortear(4, 16);
+    b(x, CHAO_DA_RUA - 2 - h, w, h + 2, '#2c2541');
+    for (let wy = CHAO_DA_RUA - h + 1; wy < CHAO_DA_RUA - 3; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 4) if (!sortear(0, 4)) b(wx, wy, 1, 1, '#8a6a4a');
+    x += w + sortear(1, 4);
+  }
+  // Os postes, um em cada vão entre as construções.
+  posicoes.forEach((px, i) => {
+    if (!i) return;
+    const fim = posicoes[i - 1] + construcoes[i - 1].largura;
+    const vao = px - fim;
+    if (vao < 6) return;
+    const x = Math.round(fim + vao / 2);
+    b(x, CHAO_DA_RUA - 24, 1, 24, '#14121c'); b(x - 1, CHAO_DA_RUA - 26, 3, 2, '#fff4d4'); b(x - 2, CHAO_DA_RUA - 25, 5, 1, '#fff4d444'); b(x - 1, CHAO_DA_RUA - 23, 3, 1, '#fff4d433');
+  });
+  construcoes.forEach((c, i) => ARTES_DA_RUA[c.arte](pincel, posicoes[i], CHAO_DA_RUA, c.estado ?? {}));
+  b(0, CHAO_DA_RUA, largura, 5, '#4a4962'); b(0, CHAO_DA_RUA, largura, 1, '#5a5974');
+  for (let x = 4; x < largura; x += 8) b(x, CHAO_DA_RUA + 1, 1, 4, '#3f3e56');
+  b(0, CHAO_DA_RUA + 5, largura, 1, '#2a2938'); b(0, CHAO_DA_RUA + 6, largura, ALTURA_DA_RUA - CHAO_DA_RUA - 6, '#1b1a29');
+  for (let x = 3; x < largura; x += 14) b(x, CHAO_DA_RUA + 11, 6, 1, '#3b3a50');
+}
+
+const CABECA = {"largura": 75, "altura": 66, "paleta": [[49, 84, 111], [150, 131, 163], [89, 47, 41], [71, 60, 79], [166, 222, 244], [138, 172, 213], [103, 107, 138], [15, 17, 33], [140, 190, 230], [120, 78, 94], [35, 51, 75], [78, 87, 114], [34, 38, 54], [104, 142, 180], [202, 241, 247], [236, 235, 247], [201, 120, 49], [209, 162, 188], [20, 18, 32]], "pixels": [[null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 18, 15, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 13, 13, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 13, 14, 14, 15, 15, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 8, 8, 13, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 13, 13, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 8, 8, 8, 13, 13, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 13, 8, 8, 8, 8, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 8, 8, 8, 8, 8, 8, 13, 13, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 13, 8, 8, 8, 8, 8, 8, 8, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 8, 8, 8, 8, 8, 8, 8, 13, 13, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 14, 14, 14, 14, 4, 14, 14, 14, 14, 14, 14, 14, 10, 10, 10, 10, 10, 14, 14, 14, 14, 14, 14, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 18, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 14, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 10, 10, 10, 10, 4, 4, 14, 14, 14, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 14, 14, 18, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 14, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 14, 14, 18, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 14, 14, 18, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 5, 5, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 10, 8, 8, 5, 5, 5, 5, 18, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, 18, 4, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 5, 10, 10, 10, 5, 5, 5, 5, 5, 13, 18, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 5, 5, 5, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 5, 8, 5, 5, 5, 10, 5, 5, 5, 5, 5, 5, 13, 13, 18, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 4, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 18, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 5, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 8, 5, 5, 5, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 13, 18, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, 18, 5, 5, 5, 3, 3, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 18, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, 18, 1, 5, 3, 7, 7, 7, 7, 7, 7, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 18, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, 18, 1, 1, 7, 7, 3, 3, 3, 3, 7, 7, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 8, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 3, 13, 5, 18, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, 18, 1, 1, 7, 7, 3, 3, 3, 3, 7, 7, 7, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 8, 8, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 9, 7, 3, 3, 5, 18, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, 18, 1, 7, 7, 7, 3, 3, 7, 7, 7, 7, 7, 7, 3, 10, 12, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 9, 9, 7, 3, 3, 18, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, 18, 11, 7, 7, 7, 3, 7, 7, 7, 7, 7, 10, 10, 10, 10, 10, 12, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 7, 7, 9, 9, 7, 3, 3, 5, 18, null, null, null, null, null], [null, null, null, null, null, null, null, null, 18, 11, 7, 7, 7, 7, 7, 7, 3, 3, 3, 3, 10, 10, 10, 12, 12, 12, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 0, 8, 8, 8, 7, 7, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 9, 9, 7, 7, 9, 9, 7, 3, 5, 18, null, null, null, null, null], [null, null, null, null, null, null, null, 18, 11, 11, 7, 9, 7, 7, 7, 9, 3, 3, 3, 3, 12, 12, 12, 12, 12, 12, 12, 5, 5, 5, 5, 5, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 9, 9, 9, 9, 9, 7, 9, 7, 3, 5, 18, null, null, null, null, null], [null, null, null, null, null, null, null, 18, 11, 7, 7, 9, 9, 9, 9, 9, 3, 3, 3, 12, 12, 12, 12, 12, 12, 12, 12, 12, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 5, 5, 5, 5, 2, 2, 2, 9, 9, 9, 9, 9, 7, 7, 7, 7, 3, 18, null, null, null, null, null], [null, null, null, null, null, null, null, 18, 11, 7, 9, 9, 9, 9, 9, 9, 3, 3, 5, 5, 5, 5, 5, 5, 12, 12, 12, 12, 12, 7, 7, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 5, 2, 2, 2, 2, 2, 2, 2, 9, 9, 9, 9, 7, 7, 7, 1, 18, null, null, null, null, null], [null, null, null, null, null, null, null, 18, 7, 7, 9, 9, 9, 9, 9, 9, 5, 5, 5, 5, 5, 5, 5, 5, 5, 12, 12, 12, 12, 12, 10, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 12, 12, 2, 2, 2, 2, 2, 2, 2, 9, 9, 9, 9, 9, 7, 1, 1, 18, null, null, null, null, null], [null, null, null, null, 18, 18, 18, 7, 7, 11, 11, 9, 9, 9, 9, 9, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 10, 12, 12, 10, 10, 10, 10, 10, 10, 10, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 12, 2, 2, 2, 2, 5, 5, 5, 17, 9, 9, 9, 9, 9, 1, 1, 15, 18, null, null, null, null], [null, null, null, 18, 3, 14, 14, 14, 7, 0, 11, 11, 9, 9, 9, 5, 5, 5, 5, 13, 13, 13, 13, 13, 13, 13, 13, 10, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 3, 2, 2, 2, 5, 5, 5, 17, 17, 17, 17, 9, 9, 9, 1, 1, 15, 15, 18, null, null, null], [null, null, 18, 3, 3, 14, 14, 14, 5, 0, 0, 0, 9, 9, 5, 5, 5, 1, 1, 13, 13, 13, 13, 13, 13, 13, 13, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 3, 3, 3, 13, 5, 5, 1, 1, 17, 17, 17, 9, 9, 9, 9, 9, 15, 15, 15, 18, null, null], [null, null, 18, 3, 4, 4, 14, 5, 5, 5, 0, 0, 0, 9, 5, 5, 1, 1, 13, 13, 6, 13, 13, 13, 13, 13, 13, 13, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 3, 3, 13, 13, 1, 1, 1, 1, 17, 17, 17, 17, 9, 9, 9, 9, 14, 15, 15, 15, 18, null], [null, 18, 9, 9, 4, 4, 4, 5, 5, 0, 0, 0, 0, 1, 1, 1, 1, 13, 6, 6, 11, 11, 11, 11, 6, 13, 13, 13, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 12, 3, 3, 13, 1, 1, 1, 1, 1, 1, 17, 17, 17, 17, 9, 9, 9, 14, 14, 15, 15, 18, null], [null, 18, 9, 9, 4, 4, 4, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 6, 11, 11, 11, 11, 11, 11, 6, 6, 13, 13, 13, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 1, 1, 1, 1, 1, 1, 1, 1, 17, 17, 9, 9, 9, 14, 14, 14, 15, 18, null], [null, 18, 9, 9, 4, 4, 4, 4, 10, 0, 10, 12, 12, 1, 1, 1, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 13, 13, 13, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 1, 1, 1, 9, 9, 1, 1, 1, 17, 17, 17, 9, 9, 9, 9, 14, 14, 6, 15, 18], [null, 18, 3, 9, 3, 4, 4, 4, 10, 10, 10, 12, 12, 1, 1, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 10, 12, 10, 10, 10, 10, 10, 10, 10, 10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 9, 9, 7, 11, 1, 1, 17, 17, 9, 9, 9, 9, 9, 6, 6, 6, 18], [18, 3, 3, 3, 3, 11, 11, 7, 7, 10, 10, 10, 1, 1, 1, 6, 7, 7, 7, 7, 7, 10, 13, 13, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 1, 7, 7, 7, 7, 7, 11, 1, 1, 17, 9, 9, 9, 9, 0, 6, 6, 6, 18], [18, 3, 3, 3, 11, 11, 11, 7, 7, 10, 10, 10, 1, 1, 13, 13, 7, 7, 7, 7, 12, 12, 10, 13, 13, 7, 13, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 7, 7, 7, 7, 7, 7, 7, 11, 1, 17, 17, 9, 9, 10, 10, 0, 6, 9, 18], [18, 3, 3, 12, 11, 11, 10, 7, 7, 12, 12, 10, 1, 1, 13, 13, 7, 7, 7, 12, 12, 7, 7, 7, 7, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 7, 7, 7, 7, 7, 7, 7, 7, 11, 11, 17, 17, 9, 7, 10, 10, 11, 9, 9, 18], [18, 3, 12, 12, 12, 10, 10, 7, 7, 12, 12, 10, 1, 1, 13, 13, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 12, 12, 12, 12, 7, 7, 7, 7, 17, 17, 17, 17, 7, 7, 11, 11, 11, 9, 18], [18, 9, 12, 12, 12, 10, 10, 10, 7, 12, 12, 12, 1, 1, 13, 13, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 1, 12, 12, 12, 12, 12, 7, 7, 7, 7, 17, 17, 2, 7, 7, 11, 11, 9, 9, 18], [18, 12, 12, 12, 10, 10, 10, 10, 7, 7, 12, 12, 1, 1, 13, 13, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 1, 1, 7, 7, 7, 12, 12, 12, 7, 7, 7, 7, 17, 2, 2, 7, 7, 11, 11, 9, 9, 18], [null, 18, 12, 7, 10, 10, 10, 7, 7, 7, 12, 12, 1, 1, 13, 13, 7, 7, 7, 9, 7, 10, 7, 7, 7, 7, 7, 13, 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 1, 7, 7, 7, 7, 7, 7, 12, 7, 7, 7, 13, 1, 1, 7, 7, 7, 11, 9, 9, 15, 18], [null, 18, 7, 7, 10, 10, 10, 7, 7, 7, 7, 1, 1, 1, 13, 13, 7, 7, 7, 9, 17, 10, 10, 10, 7, 7, 7, 13, 13, 13, 13, 12, 12, 12, 12, 12, 12, 10, 12, 12, 4, 4, 4, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 13, 13, 1, 1, 3, 7, 7, 3, 3, 3, 3, 18], [null, 18, 7, 7, 10, 10, 10, 10, 7, 7, 7, 1, 1, 1, 13, 8, 8, 8, 8, 8, 8, 8, 7, 10, 7, 7, 1, 13, 13, 13, 13, 12, 12, 12, 12, 12, 10, 16, 16, 16, 4, 4, 4, 16, 16, 16, 12, 12, 12, 12, 12, 13, 1, 1, 7, 7, 7, 7, 10, 7, 17, 17, 13, 13, 13, 1, 1, 3, 7, 7, 3, 3, 3, 3, 18], [null, 18, 7, 7, 10, 10, 10, 7, 7, 7, 7, 1, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 1, 1, 13, 13, 13, 13, 12, 12, 12, 10, 10, 16, 16, 16, 16, 4, 4, 4, 16, 16, 16, 16, 12, 12, 12, 12, 1, 1, 1, 1, 7, 7, 7, 10, 10, 17, 10, 10, 13, 1, 1, 1, 3, 7, 7, 3, 3, 3, 18, null], [null, null, 18, 7, 10, 10, 10, 7, 7, 7, 7, 1, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 13, 13, 13, 0, 10, 10, 10, 16, 16, 16, 16, 16, 4, 4, 4, 16, 16, 16, 16, 16, 12, 12, 12, 1, 1, 1, 1, 7, 7, 7, 7, 10, 10, 10, 5, 5, 1, 17, 1, 3, 7, 10, 3, 10, 10, 18, null], [null, null, 18, 10, 10, 10, 10, 7, 7, 7, 7, 1, 1, 1, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 0, 0, 0, 16, 16, 16, 16, 16, 16, 16, 16, 4, 4, 16, 16, 16, 16, 16, 16, 3, 3, 1, 1, 1, 1, 5, 7, 7, 5, 5, 5, 5, 5, 5, 17, 17, 1, 3, 3, 10, 10, 10, 10, 18, null], [null, null, null, 18, 10, 10, 7, 7, 18, 7, 7, 1, 1, 1, 1, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 0, 0, 16, 16, 16, 16, 16, 16, 16, 16, 16, 4, 4, 16, 16, 16, 16, 16, 16, 16, 3, 1, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 17, 17, 1, 3, 18, 18, 10, 10, 18, null, null], [null, null, null, 18, 18, 18, 18, 18, null, 18, 7, 1, 1, 1, 1, 1, 5, 5, 5, 8, 8, 8, 8, 8, 8, 5, 5, 5, 7, 7, 0, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 4, 4, 16, 16, 16, 16, 16, 16, 16, 16, 7, 5, 5, 5, 5, 8, 8, 8, 5, 8, 8, 5, 17, 17, 17, 1, 18, null, null, 18, 18, null, null, null], [null, null, null, null, null, null, null, null, null, null, 18, 1, 1, 1, 1, 1, 1, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 13, 7, 7, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 4, 4, 16, 16, 16, 16, 16, 16, 16, 16, 7, 7, 5, 5, 5, 5, 8, 8, 5, 8, 5, 5, 17, 17, 1, 17, 18, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, 18, 1, 1, 1, 1, 1, 1, 13, 5, 5, 5, 5, 5, 5, 13, 13, 13, 13, 13, 7, 2, 16, 2, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 7, 7, 13, 13, 5, 5, 5, 5, 5, 5, 17, 17, 1, 1, 17, 18, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, 18, 1, 1, 1, 6, 6, 6, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 2, 2, 2, 2, 16, 2, 2, 2, 16, 16, 16, 16, 16, 16, 16, 16, 16, 2, 2, 2, 2, 7, 7, 13, 13, 13, 5, 5, 5, 5, 1, 1, 17, 1, 1, 17, 18, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, 18, 1, 6, 6, 6, 6, 6, 6, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 16, 16, 16, 16, 2, 2, 2, 2, 2, 2, 2, 13, 13, 13, 13, 13, 1, 1, 1, 1, 1, 1, 1, 1, 18, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, 18, 6, 6, 6, 6, 6, 6, 6, 6, 13, 13, 13, 13, 13, 13, 13, 13, 13, 6, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 13, 13, 13, 13, 13, 13, 1, 1, 1, 1, 1, 1, 1, 1, 18, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, 18, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 13, 13, 13, 13, 13, 13, 13, 6, 6, 11, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 9, 9, 6, 13, 13, 13, 13, 13, 13, 1, 1, 1, 1, 1, 1, 1, 18, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 13, 13, 13, 13, 13, 6, 6, 11, 11, 2, 2, 2, 2, 2, 2, 12, 2, 2, 2, 2, 2, 9, 9, 6, 6, 13, 13, 13, 13, 6, 6, 6, 6, 6, 6, 6, 1, 18, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 11, 11, 11, 2, 2, 2, 12, 12, 12, 2, 2, 2, 11, 11, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 18, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 6, 6, 6, 6, 6, 11, 11, 11, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 11, 11, 11, 11, 2, 12, 12, 12, 11, 2, 2, 11, 11, 11, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 18, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 11, 11, 6, 6, 11, 11, 11, 11, 11, 11, 6, 6, 6, 6, 6, 6, 6, 11, 11, 11, 11, 11, 0, 0, 0, 11, 11, 11, 11, 11, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 9, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 11, 11, 11, 11, 11, 11, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 6, 6, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 11, 0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 0, 0, 0, 0, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 11, 11, 11, 11, 11, 11, 11, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 18, 18, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 18, 18, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]]};
+// Esboço: a cabeça do pinguim-robô no céu da rua do Início, com os lugares do vault orbitando em volta.
+// Usa a pintura de verdade da rua (src/rua.js). Tudo é desenhado na grade da arte e ampliado em escala inteira.
+const EXTRA = 76;                       // céu a mais, acima da rua, para caber a cabeça
+const ALTURA = EXTRA + ALTURA_DA_RUA;
+const TECLAS = {entrada:'0', projetos:'1', areas:'2', resources:'3', archive:'4', 'lugar:Wiki':'5'};
+const ACESOS = {entrada:{total:3, cartas:1}, projetos:{total:4, ativos:3, atrasados:1}, areas:{pastas:3, notas:9},
+  resources:{notas:12, recentes:2}, archive:{notas:5, recentes:1}, novidades:{total:6, hoje:1},
+  proprios:[{id:'lugar:Wiki', nome:'Wiki', notas:14}], notas:{total:40}, teclas:TECLAS};
+const APAGADOS = {...ACESOS, entrada:{total:0, cartas:0}, projetos:{total:4, ativos:0, atrasados:0}, areas:{pastas:0, notas:0},
+  resources:{notas:12, recentes:0}, archive:{notas:5, recentes:0}, novidades:{total:6, hoje:0}};
+// O lugar que precisa de atenção: é para ele que o EON olha de tempos em tempos.
+const PRECISA = {id:'projetos', motivo:'1 projeto atrasado'};
+
+const ICONES = {
+  entrada:['.........','#########','##.....##','#.#...#.#','#..#.#..#','#...#...#','#.......#','#########','.........'],
+  projetos:['.###.....','#...####.','#########','#.......#','#.......#','#.......#','#.......#','#########','.........'],
+  areas:['...###...','...###...','....#....','.#######.','.#.....#.','###...###','###...###','.........','.........'],
+  resources:['.........','##.##..#.','##.##.##.','##.##.##.','##.##.##.','##.##.##.','##.##.##.','#########','.........'],
+  archive:['.........','#########','#########','.#.....#.','.#.###.#.','.#.....#.','.#.....#.','.#######.','.........'],
+  novidades:['.........','########.','#......##','#.####.##','#......##','#.####.##','#......##','#########','.........'],
+  'lugar:Wiki':['....#....','....#....','...###...','#########','.#######.','..#####..','.###.###.','.#.....#.','.........']
+};
+
+const palco = document.getElementById('palco');
+const tela = document.getElementById('cena');
+const ctx = tela.getContext('2d');
+const legenda = document.getElementById('legenda');
+const placas = document.getElementById('placas');
+const pinguim = document.getElementById('pinguim');
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+
+function sorteio(semente) {
+  let a = semente >>> 0;
+  const proximo = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return (min, max) => min + Math.floor(proximo() * (max - min + 1));
+}
+
+// ---- A cabeça ----
+const RAMPA = ['#0a1736', '#143068', '#215ca8', '#3a97de', '#86d6ff', '#e3f9ff'];
+const AMBAR = ['#6a3c14', '#b86a1c', '#f0a040', '#ffd27a'];
+const hex = cor => [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16));
+const brilho = ([r, g, b]) => r * 0.3 + g * 0.59 + b * 0.11;
+const naRampa = rgb => RAMPA[Math.min(RAMPA.length - 1, Math.floor(brilho(rgb) / 256 * RAMPA.length))];
+const CONTORNO = CABECA.paleta.length - 1;
+const OLHOS = [{x:21, y:38}, {x:59, y:40}];
+const noOlho = (dx, dy) => dx * dx + dy * dy <= 34;
+let cor = 'holograma';
+const quadros = new Map();
+
+function corDaCabeca(indice, linha) {
+  const rgb = CABECA.paleta[indice];
+  if (cor === 'colorido') return 'rgb(' + rgb.join(',') + ')';
+  if (indice === CONTORNO) return RAMPA[4];
+  // O bico continua quente no holograma: é ele que faz a cabeça ler como pinguim.
+  if (rgb[0] > rgb[1] + 30 && rgb[1] > rgb[2] + 20) return AMBAR[Math.min(AMBAR.length - 1, Math.floor(brilho(rgb) / 200 * AMBAR.length))];
+  const tom = Math.min(RAMPA.length - 1, Math.floor(brilho(rgb) / 256 * RAMPA.length));
+  return RAMPA[Math.max(0, tom - (linha % 2))];
+}
+const tinta = (colorida, linha = 0) => cor === 'colorido' ? colorida : RAMPA[Math.max(0, Math.min(5, Math.floor(brilho(hex(colorida)) / 256 * 6)) - (linha % 2))];
+
+// Um quadro da cabeça: a base convertida da foto e os olhos desenhados à mão.
+// `olho`: 'aberto' | 'meio' | 'fechado'; `ox`, `oy`: para onde a íris olha (-2 a 2); `clarao`: a íris acendendo.
+function quadroDaCabeca(olho, ox = 0, oy = 0, clarao = false) {
+  const chave = [cor, olho, ox, oy, clarao].join('|');
+  if (quadros.has(chave)) return quadros.get(chave);
+  const c = document.createElement('canvas'); c.width = CABECA.largura; c.height = CABECA.altura;
+  const x = c.getContext('2d');
+  CABECA.pixels.forEach((linha, j) => linha.forEach((indice, i) => { if (indice !== null) { x.fillStyle = corDaCabeca(indice, j); x.fillRect(i, j, 1, 1); } }));
+  const p = (px, py, tom) => { x.fillStyle = tom; x.fillRect(px, py, 1, 1); };
+  for (const o of OLHOS) {
+    const palpebra = '#' + CABECA.paleta[CABECA.pixels[o.y - 9][o.x]].map(v => v.toString(16).padStart(2, '0')).join('');
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      if (!noOlho(dx, dy)) continue;
+      const px = o.x + dx, py = o.y + dy;
+      const coberto = olho === 'fechado' || (olho === 'meio' && dy < 0);
+      if (coberto) { p(px, py, tinta(palpebra, py)); continue; }
+      let tom = '#12101e';
+      const raio = Math.hypot(dx, dy), ix = dx - ox, iy = dy - oy;
+      if (raio > 4.5 && dx < 1 && dy > 0) tom = '#c65fe0';
+      if (ix * ix + iy * iy <= 5) tom = clarao ? '#ffffff' : '#62f0ff';
+      if (ix * ix + iy * iy <= 1 && !clarao) tom = '#0b1020';
+      if ((dx === -3 || dx === -2) && (dy === -4 || dy === -3)) tom = '#ffffff';
+      p(px, py, cor === 'colorido' || tom === '#ffffff' || tom === '#62f0ff' ? (cor === 'holograma' && tom === '#62f0ff' ? '#e3f9ff' : tom) : tinta(tom, py));
+    }
+    const risco = tinta('#1c1a2c');
+    if (olho === 'meio') for (let dx = -5; dx <= 5; dx++) p(o.x + dx, o.y, risco);
+    if (olho === 'fechado') for (let dx = -5; dx <= 5; dx++) p(o.x + dx, o.y + (Math.abs(dx) <= 2 ? 3 : Math.abs(dx) <= 4 ? 2 : 1), risco);
+  }
+  quadros.set(chave, c);
+  return c;
+}
+
+// ---- A cena ----
+let escala = 1, largura = 380, posicoes = [], construcoes = [], ruaAcesa, ruaApagada, ceu;
+let acesas = new Set(), inicio = 0, alvo = null, escolhido = null, escolhidoEm = 0, particulas = [], estourou = false;
+
+function pintarVersao(dados) {
+  const c = document.createElement('canvas'); c.width = largura; c.height = ALTURA_DA_RUA;
+  pintarRua(c.getContext('2d'), {largura, posicoes, construcoes:construcoesDaRua(dados), sortear:sorteio(20261124)});
+  return c;
+}
+function montar() {
+  construcoes = construcoesDaRua(ACESOS);
+  const m = medidasDaRua(Math.round(palco.clientWidth), construcoes.map(c => c.largura));
+  ({escala, largura, posicoes} = m);
+  tela.width = largura; tela.height = ALTURA;
+  tela.style.width = largura * escala + 'px'; tela.style.height = ALTURA * escala + 'px';
+  ruaAcesa = pintarVersao(ACESOS); ruaApagada = pintarVersao(APAGADOS);
+  ceu = document.createElement('canvas'); ceu.width = largura; ceu.height = EXTRA;
+  const x = ceu.getContext('2d'), sortear = sorteio(77);
+  x.fillStyle = '#19152b'; x.fillRect(0, 0, largura, EXTRA);
+  x.fillStyle = '#15122a'; x.fillRect(0, 0, largura, 30);
+  for (let px = 0; px < largura; px += 2) x.fillRect(px + 1, 30, 1, 1);
+  for (let i = 0; i < Math.round(largura / 5); i++) { x.fillStyle = sortear(0, 3) ? '#fff3c4aa' : '#c9c5ff99'; x.fillRect(sortear(0, largura - 1), sortear(1, EXTRA - 1), 1, 1); }
+  // O pinguim pequeno, na calçada, um degrau menor que a cena (como no app).
+  const e = Math.max(1, escala - 1), correio = 0;
+  Object.assign(pinguim.style, {width:48 * e + 'px', height:52 * e + 'px',
+    left:Math.round((posicoes[correio] + construcoes[correio].largura - 6) * escala - 24 * e) + 'px',
+    bottom:(ALTURA_DA_RUA - CHAO_DA_RUA - 4) * escala + 'px'});
+  placas.innerHTML = construcoes.map(c => '<button type="button" class="placa" data-predio="' + c.id + '">' +
+    (c.tecla ? '<kbd>' + c.tecla + '</kbd>' : '') + '<span><strong>' + c.nome + '</strong><small>' + c.rotulo + '</small></span></button>').join('');
+  acenderPlacas();
+}
+function acenderPlacas() {
+  for (const placa of placas.children) placa.classList.toggle('acesa', acesas.has(placa.dataset.predio) || placa.dataset.predio === 'notas' && acesas.size >= noAnel().length);
+}
+const noAnel = () => construcoes.filter(c => ICONES[c.id]);
+const topoDoPredio = i => ({x:Math.round(posicoes[i] + construcoes[i].largura / 2), y:EXTRA + CHAO_DA_RUA - construcoes[i].alto});
+
+// A geometria: a cabeça no meio do céu e o anel na altura do queixo.
+const geometria = () => {
+  const hx = Math.round(largura / 2 - CABECA.largura / 2), hy = 6;
+  return {hx, hy, cx:Math.round(largura / 2), cy:hy + CABECA.altura - 3, rx:Math.min(64, Math.round(largura / 2) - 12), ry:9};
+};
+function lugarNoAnel(i, total, agora) {
+  const g = geometria();
+  const a = agora / 3800 + i * 2 * Math.PI / total;
+  return {x:Math.round(g.cx + g.rx * Math.cos(a)), y:Math.round(g.cy + g.ry * Math.sin(a)), frente:Math.sin(a) > 0};
+}
+
+function ladrilho(px, py, id, frente, destaque) {
+  const x0 = px - 6, y0 = py - 6;
+  ctx.fillStyle = destaque ? '#ffc4ab' : frente ? '#3a97de' : '#215ca8'; ctx.fillRect(x0, y0, 13, 13);
+  ctx.fillStyle = frente ? '#0d1a38' : '#0a1430'; ctx.fillRect(x0 + 1, y0 + 1, 11, 11);
+  ctx.fillStyle = destaque ? '#fff4d4' : frente ? '#e3f9ff' : '#86d6ff';
+  ICONES[id].forEach((linha, j) => { for (let i = 0; i < 9; i++) if (linha[i] === '#') ctx.fillRect(x0 + 2 + i, y0 + 2 + j, 1, 1); });
+}
+function linha(x0, y0, x1, y1, pintar) {
+  const passos = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= passos; i++) pintar(Math.round(x0 + (x1 - x0) * i / passos), Math.round(y0 + (y1 - y0) * i / passos), i, passos);
+}
+// O feixe que liga o ícone à construção: pontilhado, com um pulso claro que desce.
+function feixe(de, ate, avanco, forte) {
+  linha(de.x, de.y + 7, ate.x, ate.y - 2, (x, y, i, n) => {
+    const pulso = Math.abs(i - avanco * n) < 3;
+    if (!pulso && (i > avanco * n || (i + (forte ? 0 : 1)) % 2)) return;
+    ctx.fillStyle = pulso ? '#ffffff' : '#86d6ff'; ctx.fillRect(x, y, 1, 1);
+    if (pulso || forte) { ctx.fillStyle = '#3a97de88'; ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); }
+  });
+}
+function soltarParticulas(x, y, quantas, forca, tom) {
+  const sortear = sorteio(Math.round(performance.now()));
+  for (let i = 0; i < quantas; i++) {
+    const a = sortear(0, 628) / 100, v = sortear(20, 100) / 100 * forca;
+    particulas.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v * 0.7, nasce:performance.now(), vida:sortear(300, 700), tom});
+  }
+}
+
+// Os tempos da abertura, em milissegundos.
+const T = {orbe:0, estouro:700, surge:900, pronta:1900, meio:2200, abre:2320, icones:2600, olha:3600, pousos:3800, cadaPouso:200};
+const fimDaAbertura = () => T.pousos + noAnel().length * T.cadaPouso + 500;
+const suave = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+
+function desenhar(agora) {
+  const t = agora - inicio, g = geometria(), anel = noAnel(), aberta = t >= fimDaAbertura();
+  ctx.clearRect(0, 0, largura, ALTURA);
+  ctx.drawImage(ceu, 0, 0);
+  ctx.drawImage(ruaApagada, 0, EXTRA);
+  construcoes.forEach((c, i) => {
+    if (!acesas.has(c.id) && !(c.id === 'notas' && acesas.size >= anel.length)) return;
+    const y = CHAO_DA_RUA - c.alto - 8;
+    ctx.drawImage(ruaAcesa, posicoes[i] - 2, y, c.largura + 4, ALTURA_DA_RUA - y, posicoes[i] - 2, EXTRA + y, c.largura + 4, ALTURA_DA_RUA - y);
+  });
+
+  // 1. O orbe e o estouro.
+  if (t < T.surge + 300) {
+    const pulso = t < T.estouro ? 1 + Math.floor(t / 180) % 3 : Math.max(0, 3 - Math.floor((t - T.estouro) / 90));
+    const ox = g.cx, oy = g.hy + 34;
+    ctx.fillStyle = '#e3f9ff';
+    for (let d = -pulso; d <= pulso; d++) ctx.fillRect(ox - (pulso - Math.abs(d)), oy + d, (pulso - Math.abs(d)) * 2 + 1, 1);
+    if (t >= T.estouro) {
+      const raio = Math.round((t - T.estouro) / 9);
+      ctx.fillStyle = raio > 40 ? '#215ca8' : '#86d6ff';
+      for (let a = 0; a < 48; a++) if (a % 2 === Math.floor(t / 60) % 2) ctx.fillRect(Math.round(ox + Math.cos(a / 48 * 6.283) * raio), Math.round(oy + Math.sin(a / 48 * 6.283) * raio * 0.55), 1, 1);
+    }
+  }
+
+  // 2. Para onde a cabeça olha e como estão os olhos.
+  let olho = 'fechado', ox = 0, oy = 0, clarao = false, balanco = 0, destaque = null;
+  if (t >= T.meio) olho = 'meio';
+  if (t >= T.abre) { olho = 'aberto'; clarao = t < T.abre + 140; }
+  if (t >= T.olha && !aberta) {
+    oy = 2; balanco = 1;
+    const vez = Math.floor((t - T.pousos) / T.cadaPouso);
+    if (vez >= 0 && vez < anel.length) ox = Math.round((topoDoPredio(construcoes.indexOf(anel[vez])).x - g.cx) / (largura / 2) * 2);
+  }
+  if (aberta) {
+    const ciclo = (t - fimDaAbertura()) % 9000;
+    balanco = Math.round(Math.sin(t / 1400));
+    const pisca = (t - fimDaAbertura()) % 4700;
+    if (pisca < 100 || (pisca > 200 && pisca < 300)) olho = 'meio'; else if (pisca >= 100 && pisca <= 200) olho = 'fechado';
+    destaque = alvo ?? escolhido ?? (ciclo > 6200 ? PRECISA.id : null);
+    if (destaque) { const i = construcoes.findIndex(c => c.id === destaque); ox = Math.round((topoDoPredio(i).x - g.cx) / (largura / 2) * 2); oy = 2; }
+  }
+
+  // 3. Os ícones: saem dos discos das laterais e entram em órbita.
+  const lugares = anel.map((c, i) => {
+    const nasce = T.icones + i * 110;
+    if (t < nasce) return null;
+    const orbita = lugarNoAnel(i, anel.length, t), k = suave((t - nasce) / 420);
+    const disco = {x:g.hx + (i % 2 ? CABECA.largura - 4 : 4), y:g.hy + 38};
+    return {c, i, x:Math.round(disco.x + (orbita.x - disco.x) * k), y:Math.round(disco.y + (orbita.y - disco.y) * k) + (k >= 1 ? 0 : -Math.round(Math.sin(k * Math.PI) * 6)), frente:orbita.frente || k < 1};
+  }).filter(Boolean);
+  const tracoDoAnel = frente => {
+    if (t < T.icones) return;
+    ctx.fillStyle = frente ? '#3a97de' : '#215ca8';
+    for (let a = 0; a < 120; a++) {
+      const ang = a / 120 * 6.283 + t / 3800;
+      if (Math.sin(ang) > 0 !== frente || a % 3) continue;
+      ctx.fillRect(Math.round(g.cx + g.rx * Math.cos(ang)), Math.round(g.cy + g.ry * Math.sin(ang)), 1, 1);
+    }
+  };
+  tracoDoAnel(false);
+  for (const l of lugares) if (!l.frente) ladrilho(l.x, l.y, l.c.id, false, l.c.id === destaque);
+
+  // 4. A cabeça: surge de cima para baixo, com as linhas tremendo na fronteira.
+  if (t >= T.surge) {
+    const quadro = quadroDaCabeca(olho, ox, oy, clarao);
+    const fronteira = Math.round(suave((t - T.surge) / (T.pronta - T.surge)) * CABECA.altura);
+    const tremer = sorteio(Math.floor(t / 50));
+    ctx.globalAlpha = cor === 'holograma' ? 0.94 : 1;
+    for (let y = 0; y < fronteira; y++) {
+      const perto = fronteira < CABECA.altura && fronteira - y < 7;
+      ctx.drawImage(quadro, 0, y, CABECA.largura, 1, g.hx + (perto ? tremer(-3, 3) : 0), g.hy + balanco + y, CABECA.largura, 1);
+    }
+    ctx.globalAlpha = 1;
+    if (fronteira < CABECA.altura) { ctx.fillStyle = '#e3f9ff'; ctx.fillRect(g.hx - 2, g.hy + fronteira, CABECA.largura + 4, 1); }
+    // No holograma, uma linha de varredura sobe devagar pela cabeça.
+    if (cor === 'holograma' && fronteira >= CABECA.altura) {
+      const y = CABECA.altura - 1 - Math.floor(t / 70) % (CABECA.altura + 30);
+      if (y >= 0) { ctx.globalAlpha = 0.25; ctx.drawImage(quadroDaCabeca(olho, ox, oy, true), 0, y, CABECA.largura, 1, g.hx, g.hy + balanco + y, CABECA.largura, 1); ctx.globalAlpha = 1; }
+    }
+  }
+  tracoDoAnel(true);
+
+  // 5. Os feixes: na abertura, um por construção; depois, só para a construção em destaque.
+  for (const l of lugares) {
+    const i = construcoes.indexOf(l.c), topo = topoDoPredio(i);
+    const pouso = T.pousos + l.i * T.cadaPouso;
+    if (!aberta && t >= pouso && t < pouso + 420) feixe(l, topo, (t - pouso) / 260, true);
+    if (!acesas.has(l.c.id) && t >= pouso + 260) {
+      acesas.add(l.c.id); acenderPlacas();
+      soltarParticulas(topo.x, topo.y, 14, 0.9, '#fff4d4');
+    }
+    if (aberta && l.c.id === destaque) feixe(l, topo, l.c.id === escolhido ? (agora - escolhidoEm) / 300 : 2, l.c.id === escolhido);
+  }
+  for (const l of lugares) if (l.frente) ladrilho(l.x, l.y, l.c.id, true, l.c.id === destaque);
+  if (t >= T.estouro && !estourou && !aberta) { estourou = true; soltarParticulas(g.cx, g.hy + 34, 46, 1.6, '#86d6ff'); }
+  if (clarao) { ctx.fillStyle = '#86d6ff22'; ctx.fillRect(0, 0, largura, ALTURA); }
+
+  particulas = particulas.filter(p => agora - p.nasce < p.vida);
+  for (const p of particulas) {
+    const idade = agora - p.nasce;
+    ctx.fillStyle = idade > p.vida * 0.6 ? '#215ca8' : p.tom;
+    ctx.fillRect(Math.round(p.x + p.vx * idade / 16), Math.round(p.y + p.vy * idade / 16 + idade * idade / 90000), 1, 1);
+  }
+
+  // A legenda diz o que o olhar aponta.
+  const nome = id => construcoes.find(c => c.id === id);
+  const texto = !aberta ? (t < T.surge ? 'O EON desperta…' : t < T.icones ? 'Os olhos acendem.' : t < T.pousos ? 'Os lugares do vault entram em órbita.' : 'Cada lugar acende a sua construção.') :
+    escolhido ? 'Enter entraria em ' + nome(escolhido).nome + ' (' + nome(escolhido).rotulo + ').' :
+    alvo ? 'O EON olha para ' + nome(alvo).nome + ': ' + nome(alvo).rotulo + '.' :
+    destaque ? 'O EON olha para ' + nome(destaque).nome + ': ' + PRECISA.motivo + '.' : 'Passe o mouse numa construção ou aperte o número dela.';
+  if (legenda.textContent !== texto) legenda.textContent = texto;
+}
+function girar(agora) { desenhar(agora); requestAnimationFrame(girar); }
+
+function abrir(pular = false) {
+  acesas = new Set(); particulas = []; escolhido = null; alvo = null; estourou = false;
+  inicio = performance.now() - (pular || semMovimento.matches ? fimDaAbertura() + 1 : 0);
+  if (pular || semMovimento.matches) for (const c of noAnel()) acesas.add(c.id);
+  acenderPlacas();
+}
+function trocarCor() {
+  cor = cor === 'holograma' ? 'colorido' : 'holograma';
+  document.getElementById('cor').firstChild.textContent = 'Cor: ' + cor + ' ';
+}
+function escolher(id) {
+  if (performance.now() - inicio < fimDaAbertura()) { abrir(true); return; }
+  if (!ICONES[id]) return;
+  escolhido = id; escolhidoEm = performance.now();
+  const i = construcoes.findIndex(c => c.id === id), topo = topoDoPredio(i);
+  setTimeout(() => { if (escolhido === id) soltarParticulas(topo.x, topo.y, 18, 1, '#ffc4ab'); }, 300);
+  clearTimeout(escolher.espera);
+  escolher.espera = setTimeout(() => { if (escolhido === id) escolhido = null; }, 2600);
+}
+function predioEm(evento) {
+  const caixa = tela.getBoundingClientRect();
+  const x = (evento.clientX - caixa.left) / escala, y = (evento.clientY - caixa.top) / escala;
+  const agora = performance.now() - inicio;
+  const anel = noAnel();
+  for (let i = 0; i < anel.length; i++) { const l = lugarNoAnel(i, anel.length, agora); if (Math.abs(x - l.x) <= 7 && Math.abs(y - l.y) <= 7) return anel[i].id; }
+  const i = construcoes.findIndex((c, k) => x >= posicoes[k] && x <= posicoes[k] + c.largura && y >= EXTRA + CHAO_DA_RUA - c.alto && y <= EXTRA + CHAO_DA_RUA + 6);
+  return i < 0 ? null : construcoes[i].id;
+}
+tela.addEventListener('mousemove', evento => { const id = predioEm(evento); alvo = ICONES[id] ? id : null; tela.style.cursor = alvo ? 'pointer' : ''; });
+tela.addEventListener('mouseleave', () => { alvo = null; });
+tela.addEventListener('click', evento => { const id = predioEm(evento); if (id) escolher(id); else if (performance.now() - inicio < fimDaAbertura()) abrir(true); });
+placas.addEventListener('mouseover', evento => { const id = evento.target.closest('.placa')?.dataset.predio; alvo = ICONES[id] ? id : null; });
+placas.addEventListener('mouseleave', () => { alvo = null; });
+placas.addEventListener('click', evento => { const id = evento.target.closest('.placa')?.dataset.predio; if (id) escolher(id); });
+document.getElementById('rever').addEventListener('click', () => abrir());
+document.getElementById('cor').addEventListener('click', trocarCor);
+document.addEventListener('keydown', evento => {
+  if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
+  const tecla = evento.key.toLowerCase();
+  const porNumero = Object.entries(TECLAS).find(([, t]) => t === tecla)?.[0];
+  if (tecla === 'r') abrir();
+  else if (tecla === 'c') trocarCor();
+  else if (porNumero) escolher(porNumero);
+  else if (performance.now() - inicio < fimDaAbertura()) abrir(true);
+  else return;
+  evento.preventDefault();
+});
+new ResizeObserver(() => { const antes = largura + '|' + escala; montar(); if (antes !== largura + '|' + escala) quadros.clear(); }).observe(palco);
+montar();
+abrir();
+requestAnimationFrame(girar);
+
+</script>
+</body>
+</html>

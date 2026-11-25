@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.open-meteo.com/v1/forecast https://archive-api.open-meteo.com/v1/archive; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#17131c">
+<title>EON AIOS · Início</title>
+<!-- estilo -->
+</head>
+<body>
+<header class="barra"><button class="marca" type="button" id="abrir-sobre" aria-haspopup="dialog" aria-controls="sobre-eon" aria-label="Sobre o EON" title="Sobre o EON"><span aria-hidden="true" class="marca-pixel"></span><span class="nome-da-marca">EON</span> <small>AIOS</small></button><nav class="trilha" id="trilha" aria-label="Caminho de navegação"></nav>
+<div class="fusos" role="group" aria-label="Horários atuais">
+  <div class="grupo-horario-local"><button type="button" class="fuso" id="horario-local" data-requer-carteira disabled popovertarget="consulta-calendario" aria-haspopup="dialog" aria-expanded="false" title="Consultar o calendário"><span>Local</span><time id="relogio"></time></button>
+    <button type="button" id="clima-local" popovertarget="consulta-clima" aria-label="Clima local" title="Clima local"></button></div>
+  <div class="fuso" data-zona="America/Toronto" role="group" aria-label="Toronto, Canadá"><span>Toronto</span><time></time><small></small></div>
+  <div class="fuso" data-zona="Europe/Stockholm" role="group" aria-label="Estocolmo, Suécia"><span>Estocolmo</span><time></time><small></small></div>
+</div>
+<div class="acoes"><button type="button" id="abrir-captura" data-requer-carteira disabled aria-label="Capturar uma tarefa" title="Capturar uma tarefa (N)" aria-keyshortcuts="N" aria-haspopup="dialog" aria-controls="captura"></button><button type="button" class="atalho-busca" data-requer-carteira disabled data-buscar aria-label="Busca geral" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span class="lupa" aria-hidden="true"></span><span class="nome-busca">Buscar</span><kbd>Ctrl K</kbd></button>
+  <div class="acoes-do-vault">
+    <span class="lugar-da-ajuda"><button type="button" id="abrir-atalhos" aria-label="Atalhos de teclado" aria-haspopup="dialog" aria-controls="ajuda-atalhos" aria-keyshortcuts="?"></button></span>
+    <button type="button" id="abrir-ajustes" data-requer-carteira disabled aria-label="Ajustes" aria-haspopup="dialog" aria-controls="preferencias"></button>
+    <button type="button" id="abrir-vault" disabled aria-label="Abrir vault"><span class="pill-vault" hidden aria-hidden="true"><span id="marca-de-exemplo" hidden>Exemplo · </span><span id="quantidade-notas-vault"></span></span></button>
+  </div><input type="file" id="pasta" webkitdirectory multiple hidden></div></header>
+<section id="consulta-clima" popover="auto" aria-labelledby="titulo-clima">
+  <h2 id="titulo-clima">Clima local</h2><p id="estado-clima" role="status"></p>
+  <div class="acoes-clima"><button type="button" id="atualizar-clima" class="neutro">Usar minha localização</button><button type="button" id="desativar-clima" hidden>Desativar</button></div>
+  <a class="fonte-clima" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Dados da Open-Meteo ↗</a>
+</section>
+<p id="aviso" role="status">Verificando a última carteira…</p>
+<section id="retomada-vault" class="painel" aria-labelledby="titulo-retomada" hidden>
+  <h1 id="titulo-retomada"></h1><p id="motivo-retomada" role="status"></p>
+  <fieldset id="acoes-retomada" aria-label="Acesso à carteira"><button type="button" id="reconectar-vault" class="principal">Reconectar carteira</button>
+    <button type="button" id="escolher-na-retomada" class="neutro">Selecionar pasta</button></fieldset>
+</section>
+<main id="principal" tabindex="-1"></main>
+<nav id="dock" aria-label="Ambientes"></nav>
+<form id="captura" popover aria-label="Captura rápida" autocomplete="off">
+  <div class="tipo-da-captura" role="group" aria-label="O que capturar"></div>
+  <label class="campo-da-captura"><span class="sinal-da-captura" aria-hidden="true"></span><input id="texto-da-captura" name="tarefa" maxlength="400" placeholder="Nova tarefa" aria-describedby="destino-da-captura"></label>
+  <div class="quando-da-captura" role="group" aria-label="Para quando"></div>
+  <p id="destino-da-captura" class="destino-da-captura"></p>
+</form>
+<div id="habitante" hidden aria-hidden="true" data-pose="parado"><span class="sono"></span><span class="nota"></span><span class="nota nota-2"></span><span class="corpo-do-habitante"></span></div>
+<p id="recado" role="status"></p>
+<div id="efeitos" aria-hidden="true"></div>
+<dialog id="sobre-eon" class="vidro" closedby="any" aria-labelledby="titulo-sobre">
+  <div class="cartao-sobre">
+    <div class="cena-sobre">
+      <video id="filme-sobre" width="432" height="768" loop muted playsinline preload="none" poster="{{poster-sobre}}" src="{{filme-sobre}}" aria-label="Um menino de capuz observa a cidade sob uma chuva de meteoros."></video>
+      <button type="button" id="movimento-sobre" class="movimento-capa" aria-controls="filme-sobre" aria-label="Animação da cena" aria-pressed="false" title="Reproduzir animação"><span aria-hidden="true"></span></button>
+    </div>
+    <div class="ficha-sobre">
+      <div class="identidade-sobre">
+        <p class="sigla-sobre"><span class="marca-pixel" aria-hidden="true"></span>EON</p>
+        <h2 id="titulo-sobre">Espaço de<br> Organização<br> <span>e Navegação</span></h2>
+      </div>
+      <div class="credito-sobre">
+        <span>Desenvolvedor</span>
+        <img width="78" height="8" src="{{assinatura-sobre}}" alt="Osiel Oliveira">
+      </div>
+    </div>
+    <button type="button" class="fechar-dialogo fechar-sobre" data-fechar aria-label="Fechar sobre o EON" title="Fechar" autofocus>×</button>
+  </div>
+</dialog>
+<dialog id="ajuda-atalhos" class="vidro" aria-labelledby="titulo-atalhos">
+  <header><h2 id="titulo-atalhos">Atalhos de teclado</h2><button type="button" class="fechar-dialogo" data-fechar aria-label="Fechar atalhos" autofocus>×</button></header>
+  <div id="grupos-de-atalhos"></div>
+</dialog>
+<dialog id="preferencias" class="vidro" aria-labelledby="titulo-preferencias" aria-describedby="contexto-preferencias">
+  <header><div><h2 id="titulo-preferencias"></h2><small id="contexto-preferencias"></small></div><button type="button" class="fechar-dialogo" data-fechar aria-label="Fechar" autofocus>×</button></header>
+  <div id="corpo-preferencias"></div>
+</dialog>
+<div id="consulta-calendario" popover="auto" role="dialog" tabindex="-1" aria-label="Calendário de atividades"></div>
+<aside id="folha" hidden tabindex="-1" aria-labelledby="titulo-nota" data-modo="espiar">
+  <nav id="trilho-da-folha" aria-label="Itens da lista" hidden></nav>
+  <nav id="lombadas" aria-label="Folhas anteriores"></nav>
+  <div class="corpo-da-folha">
+    <header class="cabeca-da-folha"><nav class="trilha" id="trilha-leitura" aria-label="Caminho da nota"></nav>
+      <div class="acoes-da-folha"><button type="button" data-buscar aria-label="Busca geral" aria-haspopup="dialog" title="Busca geral"><span class="lupa" aria-hidden="true"></span></button>
+        <button type="button" id="mesa-da-folha" aria-pressed="false" aria-keyshortcuts="F"></button>
+        <button type="button" id="fechar" aria-label="Fechar a folha" aria-keyshortcuts="Escape" title="Fechar (Esc)"></button></div></header>
+    <article id="conteudo-da-folha"></article>
+  </div>
+</aside>
+<dialog id="busca-geral" aria-labelledby="titulo-busca">
+  <header><h2 id="titulo-busca" class="so-leitor-trilha">Busca geral</h2><nav class="trilha" id="trilha-busca" aria-label="Caminho da busca"></nav><button class="fechar-dialogo" aria-label="Fechar busca" data-fechar>×</button></header>
+  <div class="consulta-geral"><label class="caixa-busca"><span class="lupa" aria-hidden="true"></span><input id="consulta-geral" type="search" aria-label="Buscar no vault" placeholder="Buscar no vault" autocomplete="off"></label>
+    <div id="campos-da-busca" class="campos-da-busca" role="group" aria-label="Buscar por"></div>
+    <div id="sugestoes-da-busca"></div>
+  </div>
+  <p id="contagem-geral" class="total" role="status"></p><div id="achados-gerais"></div>
+</dialog>
+<!-- programa -->
+</body></html>

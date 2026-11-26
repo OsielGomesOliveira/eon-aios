@@ -473,10 +473,6 @@ body[data-capas-animadas]:not(:has(dialog[open])) .movimento-em-pixels{animation
 
 .barra-do-quadro{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:12px 0}
 .barra-do-quadro .abas{margin:0}
-.filtros-do-quadro{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.novo-projeto{display:inline-flex;align-items:center;gap:6px}
-.novo-projeto svg{width:14px;height:14px}
-.novo-projeto kbd{font:600 10px/1 ui-monospace,monospace;color:var(--acento);border:2px solid var(--linha);padding:2px 4px}
 .opcoes-do-quadro{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .alternar-concluida{display:inline-flex;align-items:center;gap:6px;padding:6px 9px}
 .alternar-concluida svg{width:12px;height:12px;color:var(--acento)}
@@ -1563,7 +1559,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="fuso" data-zona="America/Toronto" role="group" aria-label="Toronto, Canadá"><span>Toronto</span><time></time><small></small></div>
   <div class="fuso" data-zona="Europe/Stockholm" role="group" aria-label="Estocolmo, Suécia"><span>Estocolmo</span><time></time><small></small></div>
 </div>
-<div class="acoes"><button type="button" id="abrir-captura" data-requer-carteira disabled aria-label="Capturar uma tarefa, nota ou projeto" title="Capturar uma tarefa, nota ou projeto (N)" aria-keyshortcuts="N" aria-haspopup="dialog" aria-controls="captura"></button><button type="button" class="atalho-busca" data-requer-carteira disabled data-buscar aria-label="Busca geral" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span class="lupa" aria-hidden="true"></span><span class="nome-busca">Buscar</span><kbd>Ctrl K</kbd></button>
+<div class="acoes"><button type="button" id="abrir-captura" data-requer-carteira disabled aria-label="Capturar uma tarefa ou nota" title="Capturar uma tarefa ou nota (N)" aria-keyshortcuts="N" aria-haspopup="dialog" aria-controls="captura"></button><button type="button" class="atalho-busca" data-requer-carteira disabled data-buscar aria-label="Busca geral" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span class="lupa" aria-hidden="true"></span><span class="nome-busca">Buscar</span><kbd>Ctrl K</kbd></button>
   <div class="acoes-do-vault">
     <span class="lugar-da-ajuda"><button type="button" id="abrir-atalhos" aria-label="Atalhos de teclado" aria-haspopup="dialog" aria-controls="ajuda-atalhos" aria-keyshortcuts="?"></button></span>
     <button type="button" id="abrir-ajustes" data-requer-carteira disabled aria-label="Ajustes" aria-haspopup="dialog" aria-controls="preferencias"></button>
@@ -15267,7 +15263,7 @@ const atalhosDosAmbientes = {
     if (nota && folha.aberta && folha.caminho === nota.caminho) abrirEscrita({fim:true});
   }},
   p: {nome:'Projetos', executar() { navegar('projetos'); }},
-  n: {nome:'Capturar uma tarefa, criar uma nota ou um projeto (na página Projetos, abre em Projeto)', executar() { abrirCaptura(); }},
+  n: {nome:'Capturar uma tarefa ou criar uma nota (na pasta à vista; na página Projetos, a nota vira projeto)', executar() { abrirCaptura(); }},
   r: {nome:'Triar a Entrada: uma nota por vez', executar() { comecarTriagem(); }}
 };
 
@@ -18701,27 +18697,26 @@ document.addEventListener('keydown', evento => {
 
 // A captura rápida: N (ou o + do topo) abre um campo. Em Tarefa, Enter grava a tarefa na diária de hoje
 // (criada antes, se faltar) e deixa o campo pronto para a próxima; em Nota, Enter cria a nota e a abre
-// na folha, já para escrever; em Projeto, Enter cria a pasta do projeto com a nota principal dentro, abre a
-// página dele e a nota para escrever. Na página Projetos o N já abre em Projeto. Esc fecha.
+// na folha, já para escrever. A nota nasce na pasta à vista; na página Projetos, nascer em Projects é virar
+// projeto: a pasta nova com a nota principal dentro. Esc fecha.
 const captura = document.getElementById('captura');
 const campoDaCaptura = document.getElementById('texto-da-captura');
 let quandoDaCaptura = null;
 let tipoDaCaptura = 'tarefa';
-// O tipo que o N lembra entre uma captura e outra (Tarefa ou Nota); Projeto vale só para a vez em que foi escolhido.
-let tipoLembrado = 'tarefa';
-const tipoInicialDaCaptura = () => pagina === 'projetos' && !projetoAtual ? 'projeto' : tipoLembrado;
 let gravandoCaptura = false;
 
-// A nota nova nasce na pasta que está à vista: a do projeto aberto, ou a de Entrada, Áreas, Recursos ou Arquivo
-// (a subpasta aberta, se houver); fora delas, na Entrada.
+// A nota nova nasce na pasta que está à vista: a do projeto aberto, a de Projects (como projeto novo, veja
+// pastaDoProjetoNovo), ou a de Entrada, Áreas, Recursos ou Arquivo (a subpasta aberta, se houver); fora delas, na Entrada.
+const viraProjeto = () => pagina === 'projetos' && !projetoAtual;
 function pastaDaNotaNova() {
   if (pagina === 'projetos' && projetoAtual) return projetoAtual.pasta;
+  if (viraProjeto()) return indice.lugares.projetos;
   if (['entrada', 'areas', 'resources', 'archive'].includes(pagina)) return pastaAberta || indice.organizacao.pastas[pagina];
   return indice.organizacao.pastas.entrada;
 }
 
 function prepararCaptura() {
-  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota'], ['projeto', 'Projeto']].map(([id, rotulo]) =>
+  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota']].map(([id, rotulo]) =>
     '<button type="button" class="chip-do-bilhete" data-tipo-captura="'+id+'" aria-pressed="'+(id === tipoDaCaptura)+'">'+rotulo+'</button>').join('');
   captura.dataset.tipo = tipoDaCaptura;
   if (tipoDaCaptura === 'nota') {
@@ -18729,16 +18724,9 @@ function prepararCaptura() {
     campoDaCaptura.placeholder = 'Título da nota';
     campoDaCaptura.setAttribute('aria-label', 'Título da nota nova');
     captura.querySelector('.quando-da-captura').innerHTML = '';
-    document.getElementById('destino-da-captura').textContent = 'Nasce em '+(pasta || 'a raiz do vault')+' · Enter abre para escrever · Esc fecha';
-    return;
-  }
-  if (tipoDaCaptura === 'projeto') {
-    const raiz = indice.lugares.projetos;
-    campoDaCaptura.placeholder = 'Nome do projeto';
-    campoDaCaptura.setAttribute('aria-label', 'Nome do projeto novo');
-    captura.querySelector('.quando-da-captura').innerHTML = '';
-    document.getElementById('destino-da-captura').textContent = raiz ? 'Vira uma pasta em '+raiz+', com a nota principal · Enter abre para escrever · Esc fecha' :
-      'Escolha a pasta dos projetos em Ajustes para criar projetos · Esc fecha';
+    const onde = viraProjeto() ? (pasta ? 'Nasce em '+pasta+' como projeto novo (a pasta e a nota principal)' : 'Escolha a pasta dos projetos em Ajustes') :
+      'Nasce em '+(pasta || 'a raiz do vault');
+    document.getElementById('destino-da-captura').textContent = onde+' · Enter abre para escrever · Esc fecha';
     return;
   }
   campoDaCaptura.placeholder = 'Nova tarefa';
@@ -18751,7 +18739,7 @@ function prepararCaptura() {
   document.getElementById('destino-da-captura').textContent = (existe ? 'Vai para a diária de hoje' : 'A diária de hoje será criada')+' · Enter grava · Esc fecha';
 }
 
-function abrirCaptura(tipo = tipoInicialDaCaptura()) {
+function abrirCaptura(tipo = tipoDaCaptura) {
   if (!indice || captura.matches(':popover-open')) return;
   tipoDaCaptura = tipo;
   atualizarRelogio();
@@ -18775,7 +18763,7 @@ function pastaDoProjetoNovo(titulo) {
 async function criarNotaDaCaptura() {
   const titulo = campoDaCaptura.value.trim();
   if (!titulo || gravandoCaptura) return;
-  const projeto = tipoDaCaptura === 'projeto';
+  const projeto = viraProjeto();
   const pasta = projeto ? pastaDoProjetoNovo(titulo) : pastaDaNotaNova();
   if (projeto && !pasta) return;
   gravandoCaptura = true;
@@ -18787,7 +18775,6 @@ async function criarNotaDaCaptura() {
     captura.hidePopover();
     document.dispatchEvent(new CustomEvent('eon:captura'));
     if (projeto) {
-      if (pagina !== 'projetos') navegar('projetos');
       abrirProjeto(caminho);
       mostrarRecado('Projeto criado: '+caminho+'.');
     }
@@ -18802,7 +18789,7 @@ async function criarNotaDaCaptura() {
 }
 
 async function gravarCaptura() {
-  if (tipoDaCaptura === 'nota' || tipoDaCaptura === 'projeto') return criarNotaDaCaptura();
+  if (tipoDaCaptura === 'nota') return criarNotaDaCaptura();
   const linha = linhaDaTarefaNova(campoDaCaptura.value, quandoDaCaptura, hoje);
   if (!linha || gravandoCaptura) return;
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para capturar tarefas, abra o vault com permissão de escrita.', true); return; }
@@ -18845,15 +18832,12 @@ async function gravarCaptura() {
 
 document.getElementById('abrir-captura').innerHTML = icone('mais');
 document.getElementById('abrir-captura').addEventListener('click', () => abrirCaptura());
-// O botão Novo projeto da página Projetos.
-document.addEventListener('click', evento => { if (evento.target.closest('[data-novo-projeto]')) abrirCaptura('projeto'); });
 captura.querySelector('.sinal-da-captura').innerHTML = icone('mais');
 captura.addEventListener('submit', evento => { evento.preventDefault(); gravarCaptura(); });
 captura.addEventListener('click', evento => {
   const tipo = evento.target.closest('[data-tipo-captura]');
   if (tipo) {
     tipoDaCaptura = tipo.dataset.tipoCaptura;
-    if (tipoDaCaptura !== 'projeto') tipoLembrado = tipoDaCaptura;
     prepararCaptura();
     campoDaCaptura.focus();
     return;
@@ -21027,10 +21011,8 @@ function projetos() {
   const abertos=projetosEmAberto(doTopo);
   const soConcluidos=filtroDeProjetos==='concluidos';
   const lista=soConcluidos ? concluidos : abertos;
-  const abas='<div class="filtros-do-quadro"><div class="abas" role="group" aria-label="Filtrar projetos">'+botaoDeFiltro(filtroDeProjetos,'abertos','Em aberto',abertos.length)+
-    botaoDeFiltro(filtroDeProjetos,'concluidos','Concluídos',concluidos.length)+'</div>'+
-    '<button type="button" class="neutro novo-projeto" data-novo-projeto aria-keyshortcuts="N" title="Criar um projeto (N)">'+
-    icone('mais')+'Novo projeto <kbd aria-hidden="true">N</kbd></button></div>';
+  const abas='<div class="abas" role="group" aria-label="Filtrar projetos">'+botaoDeFiltro(filtroDeProjetos,'abertos','Em aberto',abertos.length)+
+    botaoDeFiltro(filtroDeProjetos,'concluidos','Concluídos',concluidos.length)+'</div>';
   const topo=banner('projetos','Projetos',quantidade(abertos.length,'projeto em aberto','projetos em aberto'))+seletorDeVista('projetos',abas,soConcluidos);
   if (vistaDoQuadro('projetos')==='kanban') {
     // O quadro já esconde a coluna dos concluídos (até ela ser mostrada), então recebe todos.

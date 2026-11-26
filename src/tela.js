@@ -178,10 +178,8 @@ function projetos() {
   const abertos=projetosEmAberto(doTopo);
   const soConcluidos=filtroDeProjetos==='concluidos';
   const lista=soConcluidos ? concluidos : abertos;
-  const abas='<div class="filtros-do-quadro"><div class="abas" role="group" aria-label="Filtrar projetos">'+botaoDeFiltro(filtroDeProjetos,'abertos','Em aberto',abertos.length)+
-    botaoDeFiltro(filtroDeProjetos,'concluidos','Concluídos',concluidos.length)+'</div>'+
-    '<button type="button" class="neutro novo-projeto" data-novo-projeto aria-keyshortcuts="N" title="Criar um projeto (N)">'+
-    icone('mais')+'Novo projeto <kbd aria-hidden="true">N</kbd></button></div>';
+  const abas='<div class="abas" role="group" aria-label="Filtrar projetos">'+botaoDeFiltro(filtroDeProjetos,'abertos','Em aberto',abertos.length)+
+    botaoDeFiltro(filtroDeProjetos,'concluidos','Concluídos',concluidos.length)+'</div>';
   const topo=banner('projetos','Projetos',quantidade(abertos.length,'projeto em aberto','projetos em aberto'))+seletorDeVista('projetos',abas,soConcluidos);
   if (vistaDoQuadro('projetos')==='kanban') {
     // O quadro já esconde a coluna dos concluídos (até ela ser mostrada), então recebe todos.

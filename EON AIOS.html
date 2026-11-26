@@ -1219,6 +1219,15 @@ body[data-momento=dia]:not([data-tempo=chuva],[data-tempo=garoa],[data-tempo=tro
 .mover-nota svg{width:14px;height:14px}
 .mover-nota kbd{font:600 9px/1.2 ui-monospace,monospace;border:2px solid var(--linha);padding:0 3px;opacity:.8}
 .mover-nota:hover{border-color:var(--acento);color:var(--texto)}
+.excluir-alvo:hover{border-color:#ff8a94;color:#ffd0d4}
+#renomear-ou-excluir[open]{width:min(460px,94vw)}
+.corpo-mudanca{display:grid;gap:12px;padding:16px 21px 18px}
+.corpo-mudanca p{margin:0}
+#estado-mudanca:empty{display:none}
+#estado-mudanca{color:#ffb3a0}
+#confirmar-mudanca.perigo{color:#ffb4a8;border-color:#ff8a94}
+.acoes-da-mudanca{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.acoes-da-mudanca kbd{font:600 9px/1.2 ui-monospace,monospace;border:2px solid var(--linha);padding:0 3px;margin-left:4px;opacity:.8}
 body[data-levando] #dock .lugar-do-dock{outline:2px dashed color-mix(in srgb,var(--acento) 55%,transparent);outline-offset:-4px}
 #dock .recebe-mudanca{background:color-mix(in srgb,var(--acento) 20%,transparent);color:var(--acento);outline:2px solid var(--acento)!important}
 
@@ -13873,7 +13882,7 @@ function lugarDoCaminho(caminho, raizes, lista = LUGARES) {
 
 // Os lugares próprios ficam em aios_lugares, uma linha por lugar: nome|pasta|tecla|ícone|tags|menu. No menu, o
 // lugar ganha botão no dock, página e (se houver) tecla; fora dele, aparece só na busca e na caixa Mover.
-const TECLAS_DO_APP = new Set(['h', 't', 'd', 'p', 'n', 'r', 'm', 'e', 'f', 'j', 'k']);
+const TECLAS_DO_APP = new Set(['h', 't', 'd', 'p', 'n', 'r', 'm', 'e', 'f', 'j', 'k', 'z']);
 const ICONES_DOS_LUGARES = {notas:'Nota', pacote:'Caixa', pena:'Pena', arquivo:'Arquivo', imagem:'Imagem', midia:'Mídia',
   planilha:'Planilha', selo:'Selo', disquete:'Disquete', mesa:'Mesa', cadeado:'Cadeado', tema:'Paleta'};
 const tagDoNome = nome => semAcento(nome).replace(/[^a-z0-9/_-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -15298,7 +15307,7 @@ function ligarAjudaDosAtalhos() {
 function abrirAjudaDosAtalhos() {
   const dialogo = $('#ajuda-atalhos');
   if (dialogo.open) return;
-  const rotulos = {Escape:'Esc', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', PageUp:'PgUp', PageDown:'PgDn'};
+  const rotulos = {Escape:'Esc', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', PageUp:'PgUp', PageDown:'PgDn', Delete:'Del'};
   function grupo(nome, itens) {
     const linhas = itens.map(({nome, teclas, juntas}) => {
       const marcas = teclas.map(tecla => '<kbd>'+escapar(rotulos[tecla] ?? tecla)+'</kbd>').join(juntas ? ' + ' : ' / ');
@@ -15311,6 +15320,8 @@ function abrirAjudaDosAtalhos() {
     ...(indice?.listaDeLugares ?? []).filter(l => l.proprio && l.menu && l.teclaDoDock).map(l => ({nome:'Abrir '+l.nome, teclas:[l.teclaDoDock.toUpperCase()]})),
     {nome:'Abrir a busca geral', teclas:combinacaoDaBusca(), juntas:true},
     {nome:'Mover a pasta do projeto ou da página aberta', teclas:['M']},
+    {nome:'Renomear a nota aberta, o projeto ou a pasta da página (os links são atualizados)', teclas:['F2']},
+    {nome:'Excluir a nota aberta, o projeto ou a pasta da página (vai para a lixeira do vault)', teclas:['Delete']},
     {nome:'Desfazer a última mudança (enquanto o recado aparece)', teclas:['Ctrl','Z'], juntas:true},
     {nome:'Consultar os atalhos', teclas:[teclaDaAjuda]},
     {nome:'Fechar a janela ou o detalhe atual', teclas:[teclaDeFechar]}
@@ -15321,10 +15332,12 @@ function abrirAjudaDosAtalhos() {
     {nome:'Pular a abertura (ou clique na cidade)', teclas:[teclaDeFechar]}
   ]) + grupo('Na folha', [
     {nome:'Abrir o item anterior ou o seguinte da lista', teclas:['ArrowUp','ArrowDown']},
-    {nome:'Abrir na mesa ou voltar a espiar', teclas:['F']},
+    {nome:'Maximizar a folha (abrir na mesa) ou voltar a espiar', teclas:['F', 'Z']},
     {nome:'Voltar à folha anterior da pilha', teclas:['Alt','ArrowLeft'], juntas:true},
     {nome:'Escrever na nota (ou dois cliques no texto)', teclas:['E']},
     {nome:'Mover a nota para outra pasta', teclas:['M']},
+    {nome:'Renomear a nota', teclas:['F2']},
+    {nome:'Excluir a nota (vai para a lixeira do vault)', teclas:['Delete']},
     {nome:'Levar o trecho selecionado para uma nota nova (no modo Escrever)', teclas:['Alt','M'], juntas:true},
     {nome:'Voltar a ler, salvando antes (no modo Escrever)', teclas:[teclaDeFechar]},
     {nome:'Salvar agora (o modo Escrever também salva sozinho)', teclas:['Ctrl','S'], juntas:true},
@@ -16350,6 +16363,14 @@ const desenhosDoMenu = {
   lupa: [
     '  ####    ',' ##  ##   ','##    ##  ','#      #  ','##    ##  ',
     ' ##  ##   ','  ######  ','      ### ','       ###'
+  ],
+  renomear: [
+    '       ## ','      #  #','     #  # ','    #  #  ','   #  #   ',
+    '  #  #    ',' ####     ','          ','##########'
+  ],
+  lixeira: [
+    '   ####   ','##########',' #      # ',' # #  # # ',' # #  # # ',
+    ' # #  # # ',' # #  # # ',' #      # ','  ######  '
   ],
   atrasadas: [
     '  ######  ',' ##    ## ','##  #   ##','#   #    #','#   ###  #',
@@ -17671,7 +17692,8 @@ async function aplicarMudancaNoIndice(fonte, {sairam = [], entraram = [], pastas
 }
 
 // `criada` é a pasta nova que a mudança abre (o desfazer a tira, se ficar vazia).
-async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criada = null) {
+// `principalDaPasta`: ao renomear a pasta de um projeto, a nota principal (de mesmo nome) muda de nome junto.
+async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criada = null, {principalDaPasta = null, renomear = false} = {}) {
   const conteudo = alvo.tipo === 'pasta' ? await conteudoNoDisco(alvo.caminho) : {arquivos:[], subpastas:[]};
   const conhecidos = new Set([...indice.notas.map(n => n.caminho), ...pastasDoVault(), ...conteudo.arquivos].map(c => Dominio.paraComparar(c)));
   const protegidas = [...Object.values(indice.lugares), indice.configuracaoDaDiaria?.pasta].filter(Boolean);
@@ -17680,6 +17702,8 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
   if (plano.erro) throw new Error(plano.erro);
   if (!plano.movimentos.length) throw new Error('A pasta está vazia: não há o que mover.');
   if (criada) plano.pastasCriar.unshift(criada);
+  const principal = principalDaPasta && plano.renomeada ? plano.movimentos.find(m => mesmoCaminho(m.de, principalDaPasta)) : null;
+  if (principal) principal.para = juntarCaminho(plano.pastaNova, plano.renomeada.para + extensaoDoNome(ultimaParte(principal.de)));
   const velho = indice.lugarDe(alvo.caminho), novo = indice.lugarDe(destino);
   const trocar = trocarTagsLigado() && novo?.id !== velho?.id;
   // As notas que citam algum arquivo que muda pelo caminho; com o nome trocado, também as que citam pelo nome.
@@ -17690,9 +17714,9 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
     return variantes.some(v => texto.includes(v));
   }).map(n => n.caminho);
   const nomes = new Map();
-  if (plano.renomeada && alvo.tipo === 'nota') {
-    nomes.set(Dominio.paraComparar(plano.renomeada.de), plano.renomeada.para);
-    revisar.push(...indice.conexoes.backlinksDe(alvo.caminho).map(c => c.origem));
+  if (plano.renomeada && (alvo.tipo === 'nota' || principal)) {
+    nomes.set(Dominio.paraComparar(principal ? semExtensaoMd(ultimaParte(principal.de)) : plano.renomeada.de), plano.renomeada.para);
+    revisar.push(...indice.conexoes.backlinksDe(principal ? principal.de : alvo.caminho).map(c => c.origem));
   }
   const registro = await naVezDaMudanca(acesso, () => gravarMudanca(fonte, plano, {lugar:trocar ? novo : undefined, tagsDosLugares:indice.tagsDosLugares, revisar, nomes, criarPasta:criarPastaNoDisco}));
   if (acesso !== acessoAoVault) return null;
@@ -17709,7 +17733,8 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
   return {depois:async () => {
     if (folhaNaNota) await fecharFolhaEsperandoOHistorico();
     seguirAMudanca(alvo, plano, folhaNaNota);
-    mostrarRecado(nome+' foi para '+onde+(extras.length ? ' · '+extras.join(' · ') : '')+'.', false, {rotulo:'Desfazer', executar:desfazerUltimaMudanca});
+    const feito = renomear ? (alvo.tipo === 'pasta' ? (principal ? 'O projeto “' : 'A pasta “')+alvo.nome+'”' : '“'+alvo.nome+'”')+' agora se chama “'+plano.renomeada.para+'”' : nome+' foi para '+onde;
+    mostrarRecado(feito+(extras.length ? ' · '+extras.join(' · ') : '')+'.', false, {rotulo:'Desfazer', executar:desfazerUltimaMudanca});
   }};
 }
 
@@ -17906,6 +17931,189 @@ document.addEventListener('drop', evento => {
   abrirMover(alvo, {lugar:botao.dataset.pagina});
 });
 document.addEventListener('dragend', terminarArrastoDoMover);
+
+// Renomear e excluir. Valem para o que o M (Mover) também alcança: a nota aberta na folha, o projeto aberto e a
+// subpasta aberta de um lugar. F2 renomeia e Delete exclui; os mesmos botões ficam ao lado do Mover.
+// Renomear troca os links que apontavam para o nome antigo; no projeto, a nota principal muda de nome junto com
+// a pasta. Excluir leva para a lixeira do vault (.trash, a mesma do Obsidian), que o EON não lê. Os dois se
+// desfazem como o Mover: Ctrl+Z ou o botão do recado, enquanto ele está na tela.
+const LIXEIRA_DO_VAULT = '.trash';
+let pedidoDeMudanca = null;
+
+function botoesDeRenomearEExcluir(alvoDaNota = true) {
+  if (!podeMoverNoKanban()) return '';
+  const dono = alvoDaNota ? 'a nota' : 'a pasta';
+  return '<button type="button" class="mover-nota" data-renomear-alvo title="Renomear '+dono+' (F2)">'+icone('renomear')+'<span>Renomear</span><kbd aria-hidden="true">F2</kbd></button>'+
+    '<button type="button" class="mover-nota excluir-alvo" data-excluir-alvo title="Excluir '+dono+' (Delete)">'+icone('lixeira')+'<span>Excluir</span><kbd aria-hidden="true">Del</kbd></button>';
+}
+
+// O alvo da tela (ou a pasta da capa), com o que cada tipo precisa: o projeto leva junto a nota principal.
+function alvoParaRenomearOuExcluir(pastaDaCapa = null) {
+  const alvo = pastaDaCapa ? {tipo:'pasta', caminho:pastaDaCapa, nome:ultimaParte(pastaDaCapa)} : alvoDaTela();
+  if (!alvo) return null;
+  const projeto = alvo.tipo === 'pasta' ? indice.projetos.find(p => mesmoCaminho(p.pasta, alvo.caminho)) : null;
+  return {...alvo, projeto:projeto ?? null, principal:projeto && !projeto.semNota ? projeto.caminho : null};
+}
+
+function caixaDeMudanca() {
+  let dialogo = document.getElementById('renomear-ou-excluir');
+  if (dialogo) return dialogo;
+  dialogo = document.createElement('dialog');
+  dialogo.id = 'renomear-ou-excluir';
+  dialogo.setAttribute('aria-labelledby', 'titulo-mudanca');
+  dialogo.innerHTML = '<header><h2 id="titulo-mudanca"></h2><button type="button" class="fechar-dialogo" aria-label="Fechar" data-fechar>×</button></header>'+
+    '<form method="dialog" class="corpo-mudanca"><p id="texto-mudanca"></p>'+
+    '<label id="campo-novo-nome" class="nome-do-trecho"><span>Nome novo</span><input id="novo-nome" autocomplete="off"></label>'+
+    '<p id="estado-mudanca" role="status"></p>'+
+    '<div class="acoes-da-mudanca"><button type="button" class="neutro" data-fechar>Cancelar <kbd>Esc</kbd></button>'+
+    '<button type="submit" id="confirmar-mudanca"></button></div></form>';
+  document.body.append(dialogo);
+  dialogo.addEventListener('click', evento => { if (evento.target.closest('[data-fechar]')) dialogo.close(); });
+  dialogo.querySelector('form').addEventListener('submit', evento => { evento.preventDefault(); confirmarMudanca(); });
+  dialogo.addEventListener('close', () => { if (!pedidoDeMudanca?.gravando) pedidoDeMudanca = null; });
+  return dialogo;
+}
+
+function abrirRenomear(alvo = alvoParaRenomearOuExcluir()) {
+  if (!alvo || !podeMoverNoKanban()) return;
+  const dialogo = caixaDeMudanca();
+  pedidoDeMudanca = {acao:'renomear', alvo};
+  const nomeAtual = alvo.tipo === 'pasta' ? ultimaParte(alvo.caminho) : semExtensaoMd(ultimaParte(alvo.caminho));
+  dialogo.querySelector('#titulo-mudanca').textContent = alvo.projeto ? 'Renomear o projeto' : alvo.tipo === 'pasta' ? 'Renomear a pasta' : 'Renomear a nota';
+  dialogo.querySelector('#texto-mudanca').textContent = alvo.projeto ? 'A pasta e a nota principal ganham o nome novo. Os links para elas são atualizados.' :
+    alvo.tipo === 'pasta' ? 'Os links para as notas de dentro são atualizados.' : 'Os links para esta nota são atualizados.';
+  dialogo.querySelector('#campo-novo-nome').hidden = false;
+  dialogo.querySelector('#estado-mudanca').textContent = '';
+  const confirmar = dialogo.querySelector('#confirmar-mudanca');
+  confirmar.className = 'neutro';
+  confirmar.innerHTML = 'Renomear <kbd>Enter</kbd>';
+  const campo = dialogo.querySelector('#novo-nome');
+  campo.value = nomeAtual;
+  dialogo.showModal();
+  campo.focus();
+  campo.select();
+}
+
+function abrirExcluir(alvo = alvoParaRenomearOuExcluir()) {
+  if (!alvo || !podeMoverNoKanban()) return;
+  const dialogo = caixaDeMudanca();
+  pedidoDeMudanca = {acao:'excluir', alvo};
+  const nome = alvo.projeto?.titulo ?? alvo.nome;
+  const notas = alvo.tipo === 'pasta' ? indice.notas.filter(n => Dominio.dentroDaPasta(n.caminho, alvo.caminho)).length : 0;
+  dialogo.querySelector('#titulo-mudanca').textContent = alvo.projeto ? 'Excluir o projeto' : alvo.tipo === 'pasta' ? 'Excluir a pasta' : 'Excluir a nota';
+  dialogo.querySelector('#texto-mudanca').textContent = '“'+nome+'”'+(alvo.tipo === 'pasta' ? ', com '+quantidade(notas, 'nota', 'notas')+' dentro,' : '')+
+    ' vai para a lixeira do vault (.trash), a mesma do Obsidian. Dá para desfazer logo depois, ou recuperar pela lixeira.';
+  dialogo.querySelector('#campo-novo-nome').hidden = true;
+  dialogo.querySelector('#estado-mudanca').textContent = '';
+  const confirmar = dialogo.querySelector('#confirmar-mudanca');
+  confirmar.className = 'neutro perigo';
+  confirmar.innerHTML = 'Excluir <kbd>Enter</kbd>';
+  dialogo.showModal();
+  confirmar.focus();
+}
+
+async function pastaExisteNoDisco(caminho) {
+  const acesso = acessoAoVault;
+  if (!acesso?.pasta) return false;
+  try {
+    let pasta = acesso.pasta;
+    for (const parte of caminho.split('/')) pasta = await pasta.getDirectoryHandle(parte);
+    return true;
+  } catch { return false; }
+}
+
+// Leva a nota ou a pasta para a lixeira, com um nome livre lá dentro. Devolve o registro para desfazer.
+async function excluirNoVault(fonte, acesso, alvo) {
+  const conteudo = alvo.tipo === 'pasta' ? await conteudoNoDisco(alvo.caminho) : {arquivos:[], subpastas:[]};
+  if (alvo.tipo === 'pasta' && !conteudo.arquivos.length && !conteudo.subpastas.length) {
+    if (!await fonte.removerPastaVazia(alvo.caminho)) throw new Error('Não foi possível apagar a pasta vazia.');
+    return {registro:null};
+  }
+  const base = alvo.tipo === 'pasta' ? ultimaParte(alvo.caminho) : semExtensaoMd(ultimaParte(alvo.caminho));
+  const extensao = alvo.tipo === 'pasta' ? '' : extensaoDoNome(ultimaParte(alvo.caminho));
+  let nome = base;
+  for (let n = 2; alvo.tipo === 'pasta' ? await pastaExisteNoDisco(juntarCaminho(LIXEIRA_DO_VAULT, nome)) : await fonte.consultar(juntarCaminho(LIXEIRA_DO_VAULT, nome + extensao)); n++) nome = base + ' ' + n;
+  const protegidas = [...Object.values(indice.lugares), indice.configuracaoDaDiaria?.pasta].filter(Boolean);
+  const plano = planoDeMover({alvo, destino:LIXEIRA_DO_VAULT, arquivos:conteudo.arquivos, subpastas:conteudo.subpastas, ocupado:() => false, nome, protegidas});
+  if (plano.erro) throw new Error(plano.erro);
+  const registro = await naVezDaMudanca(acesso, () => gravarMudanca(fonte, plano, {criarPasta:criarPastaNoDisco}));
+  return {registro};
+}
+
+async function confirmarMudanca() {
+  const pedido = pedidoDeMudanca;
+  if (!pedido || pedido.gravando || movendo) return;
+  const dialogo = caixaDeMudanca();
+  const estado = dialogo.querySelector('#estado-mudanca');
+  const {alvo, acao} = pedido;
+  const acesso = acessoAoVault;
+  let novoNome = '';
+  if (acao === 'renomear') {
+    novoNome = dialogo.querySelector('#novo-nome').value.normalize('NFC').trim();
+    const atual = alvo.tipo === 'pasta' ? ultimaParte(alvo.caminho) : semExtensaoMd(ultimaParte(alvo.caminho));
+    if (novoNome === atual) { dialogo.close(); return; }
+    const problema = problemaNoNome(novoNome);
+    if (problema) { estado.textContent = problema; return; }
+  }
+  pedido.gravando = true;
+  movendo = true;
+  dialogo.inert = true;
+  estado.textContent = acao === 'renomear' ? 'Renomeando…' : 'Levando para a lixeira…';
+  try {
+    if (acesso && !await permitirMoverCartoes(acesso)) throw new Error('Autorize a edição da pasta.');
+    if (acesso !== acessoAoVault) return;
+    const fonte = acesso ? acesso.fonte : fonteDoExemplo;
+    if (acao === 'renomear') {
+      const feito = await moverNoVault(fonte, acesso, alvo, pastaDoCaminho(alvo.caminho), novoNome, null, {principalDaPasta:alvo.principal, renomear:true});
+      if (!feito) return;
+      movendo = false; dialogo.inert = false; pedidoDeMudanca = null; dialogo.close();
+      await feito.depois?.();
+      return;
+    }
+    const {registro} = await excluirNoVault(fonte, acesso, alvo);
+    if (acesso !== acessoAoVault) return;
+    const sairam = registro ? registro.movimentos.map(m => m.de) : [];
+    await aplicarMudancaNoIndice(fonte, {sairam, entraram:[], pastasSairam:[...(alvo.tipo === 'pasta' ? [alvo.caminho] : []), ...(registro?.pastasRemovidas ?? [])], pastasEntraram:[]});
+    if (registro) ultimaMudanca = {registro, fonte, acesso, quando:Date.now()};
+    movendo = false; dialogo.inert = false; pedidoDeMudanca = null; dialogo.close();
+    // A tela sai do que foi excluído: a folha fecha; a página do projeto ou da pasta volta para a de cima.
+    if (folha.aberta && sairam.some(c => mesmoCaminho(c, folha.caminho))) await fecharFolhaEsperandoOHistorico();
+    if (alvo.tipo === 'pasta') {
+      if (projetoAtual && dentroOuIgual(projetoAtual.pasta, alvo.caminho)) projetoAtual = null;
+      if (pastaAberta && dentroOuIgual(pastaAberta, alvo.caminho)) pastaAberta = pastaDoCaminho(alvo.caminho);
+    }
+    if (projetoAtual) projetoAtual = indice.projetos.find(p => p.caminho === projetoAtual.caminho) ?? null;
+    desenhar();
+    const nome = alvo.projeto ? 'O projeto “'+alvo.projeto.titulo+'”' : alvo.tipo === 'pasta' ? 'A pasta “'+alvo.nome+'”' : '“'+alvo.nome+'”';
+    mostrarRecado(nome+(registro ? ' foi para a lixeira do vault.' : ' estava vazia e foi apagada.'), false, registro ? {rotulo:'Desfazer', executar:desfazerUltimaMudanca} : undefined);
+  } catch (erro) {
+    if (acesso === acessoAoVault) estado.textContent = erro instanceof DOMException ? 'Falha ao acessar a pasta. Confira a permissão do vault e tente novamente.' : erro.message;
+  } finally {
+    movendo = false;
+    dialogo.inert = false;
+    if (pedidoDeMudanca === pedido) pedido.gravando = false;
+  }
+}
+
+document.addEventListener('click', evento => {
+  if (!indice) return;
+  const botao = evento.target.closest('[data-renomear-alvo],[data-excluir-alvo]');
+  if (!botao) return;
+  const alvo = alvoParaRenomearOuExcluir(botao.dataset.alvoPasta || null);
+  if (botao.hasAttribute('data-renomear-alvo')) abrirRenomear(alvo); else abrirExcluir(alvo);
+});
+
+document.addEventListener('keydown', evento => {
+  if (!indice || evento.defaultPrevented || evento.isComposing || evento.repeat) return;
+  if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+  if (evento.key !== 'F2' && evento.key !== 'Delete') return;
+  const emCampo = evento.target.isContentEditable || evento.target.closest?.('input,textarea,select,[role="textbox"]');
+  if (emCampo || document.querySelector('dialog[open], :popover-open')) return;
+  const alvo = alvoParaRenomearOuExcluir();
+  if (!alvo) return;
+  evento.preventDefault();
+  if (evento.key === 'F2') abrirRenomear(alvo); else abrirExcluir(alvo);
+});
 
 // A caixa que marca a tarefa nas listas e os efeitos em pixels que acompanham a marca.
 // Os efeitos moram em #efeitos, fora de #principal: o redesenho da tela não os interrompe.
@@ -18188,7 +18396,7 @@ function conteudoDaNota(nota) {
   const titulo = dia ? 'Diária de '+porExtenso(dia, {weekday:'long', day:'numeric', month:'long'}) : nota.titulo;
   // Na mesa, o texto e a ficha ficam lado a lado; em Espiar, a ficha entra entre o destaque e o corpo.
   return '<div class="texto-da-nota"><header class="cabeca-da-nota"><small>'+escapar(nota.tipo)+(nota.exemplo ? ' · Exemplo' : '')+'</small><h2 id="titulo-nota">'+
-    escapar(titulo)+'</h2><p class="caminho">'+escapar(nota.caminho)+'</p><div class="acoes-da-nota">'+modosDaFolha(false)+botaoDeMoverNota()+'</div></header>'+foco+
+    escapar(titulo)+'</h2><p class="caminho">'+escapar(nota.caminho)+'</p><div class="acoes-da-nota">'+modosDaFolha(false)+botaoDeMoverNota()+botoesDeRenomearEExcluir()+'</div></header>'+foco+
     '<div class="corpo-md">'+(corpo || '<p class="vazio">Nota sem texto.</p>')+'</div>'+
     (ligadas.length ? '<section class="ligadas"><h3>Notas relacionadas</h3>'+ligadas.map(tituloDeNota).join('')+'</section>' : '')+'</div>'+fichaDaNota(nota);
 }
@@ -18239,7 +18447,7 @@ function desenharFolha({transicao = null, rolar = false, rolagem = null} = {}) {
   botaoMesa.innerHTML = icone(mesa ? 'espiar' : 'mesa');
   botaoMesa.setAttribute('aria-pressed', String(mesa));
   botaoMesa.setAttribute('aria-label', mesa ? 'Voltar a espiar' : 'Abrir na mesa');
-  botaoMesa.title = (mesa ? 'Voltar a espiar' : 'Abrir na mesa')+' (F)';
+  botaoMesa.title = (mesa ? 'Voltar a espiar' : 'Abrir na mesa')+' (F ou Z)';
   const trilho = $('#trilho-da-folha');
   trilho.hidden = !(mesa && folha.lista.length);
   trilho.innerHTML = trilho.hidden ? '' : trilhoDaFolha();
@@ -18456,7 +18664,8 @@ document.addEventListener('keydown', evento => {
   if (evento.target.isContentEditable || evento.target.closest?.('input,textarea,select,[role="textbox"]')) return;
   if (evento.key === 'Escape') { evento.preventDefault(); fecharFolha(); return; }
   if (evento.shiftKey) return;
-  if (evento.key.toLowerCase() === 'f' && !evento.repeat) { evento.preventDefault(); alternarMesa(); return; }
+  // F ou Z: abrir na mesa (a folha maximizada) ou voltar a espiar.
+  if (['f', 'z'].includes(evento.key.toLowerCase()) && !evento.repeat) { evento.preventDefault(); alternarMesa(); return; }
   const passo = {ArrowDown:1, ArrowUp:-1, j:1, k:-1}[evento.key];
   // Dentro do texto da nota, as setas continuam rolando a folha.
   if (passo && !(evento.key.startsWith('Arrow') && evento.target.closest?.('#conteudo-da-folha')) && irNaLista(passo)) evento.preventDefault();
@@ -20880,7 +21089,9 @@ function inicio() {
 function banner(id, titulo, detalhe = '', pasta = '', lugar = '', moverPasta = '', {tempo = '', extra = ''} = {}) {
   const arte = pasta ? quadroDaCapa(pasta, 'capa-da-pasta') : lugar ? quadroDoLugar(lugar) : '';
   const mover = moverPasta && podeMoverNoKanban() ? '<button type="button" class="tema-da-capa" data-mover-pasta="'+escapar(moverPasta)+
-    '" aria-label="Mover a pasta (M)" title="Mover a pasta (M)">'+icone('mover')+'</button>' : '';
+    '" aria-label="Mover a pasta (M)" title="Mover a pasta (M)">'+icone('mover')+'</button>'+
+    '<button type="button" class="tema-da-capa" data-renomear-alvo data-alvo-pasta="'+escapar(moverPasta)+'" aria-label="Renomear (F2)" title="Renomear (F2)">'+icone('renomear')+'</button>'+
+    '<button type="button" class="tema-da-capa" data-excluir-alvo data-alvo-pasta="'+escapar(moverPasta)+'" aria-label="Excluir (Delete)" title="Excluir (Delete)">'+icone('lixeira')+'</button>' : '';
   const tema = pasta ? '<button type="button" class="tema-da-capa" data-ajustar-capa="'+escapar(pasta)+
     '" aria-haspopup="dialog" aria-controls="preferencias" aria-label="Alterar tema da capa" title="Alterar tema da capa">'+icone('tema')+'</button>' : '';
   return '<header class="banner '+(pasta || lugar ? 'banner-da-pasta' : 'capa-'+id)+'">'+arte+ceuDaCapa(tempo)+extra+

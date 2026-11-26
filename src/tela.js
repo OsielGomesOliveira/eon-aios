@@ -47,7 +47,9 @@ function inicio() {
 function banner(id, titulo, detalhe = '', pasta = '', lugar = '', moverPasta = '', {tempo = '', extra = ''} = {}) {
   const arte = pasta ? quadroDaCapa(pasta, 'capa-da-pasta') : lugar ? quadroDoLugar(lugar) : '';
   const mover = moverPasta && podeMoverNoKanban() ? '<button type="button" class="tema-da-capa" data-mover-pasta="'+escapar(moverPasta)+
-    '" aria-label="Mover a pasta (M)" title="Mover a pasta (M)">'+icone('mover')+'</button>' : '';
+    '" aria-label="Mover a pasta (M)" title="Mover a pasta (M)">'+icone('mover')+'</button>'+
+    '<button type="button" class="tema-da-capa" data-renomear-alvo data-alvo-pasta="'+escapar(moverPasta)+'" aria-label="Renomear (F2)" title="Renomear (F2)">'+icone('renomear')+'</button>'+
+    '<button type="button" class="tema-da-capa" data-excluir-alvo data-alvo-pasta="'+escapar(moverPasta)+'" aria-label="Excluir (Delete)" title="Excluir (Delete)">'+icone('lixeira')+'</button>' : '';
   const tema = pasta ? '<button type="button" class="tema-da-capa" data-ajustar-capa="'+escapar(pasta)+
     '" aria-haspopup="dialog" aria-controls="preferencias" aria-label="Alterar tema da capa" title="Alterar tema da capa">'+icone('tema')+'</button>' : '';
   return '<header class="banner '+(pasta || lugar ? 'banner-da-pasta' : 'capa-'+id)+'">'+arte+ceuDaCapa(tempo)+extra+

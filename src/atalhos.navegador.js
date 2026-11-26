@@ -41,7 +41,7 @@ function ligarAjudaDosAtalhos() {
 function abrirAjudaDosAtalhos() {
   const dialogo = $('#ajuda-atalhos');
   if (dialogo.open) return;
-  const rotulos = {Escape:'Esc', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', PageUp:'PgUp', PageDown:'PgDn'};
+  const rotulos = {Escape:'Esc', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓', PageUp:'PgUp', PageDown:'PgDn', Delete:'Del'};
   function grupo(nome, itens) {
     const linhas = itens.map(({nome, teclas, juntas}) => {
       const marcas = teclas.map(tecla => '<kbd>'+escapar(rotulos[tecla] ?? tecla)+'</kbd>').join(juntas ? ' + ' : ' / ');
@@ -54,6 +54,8 @@ function abrirAjudaDosAtalhos() {
     ...(indice?.listaDeLugares ?? []).filter(l => l.proprio && l.menu && l.teclaDoDock).map(l => ({nome:'Abrir '+l.nome, teclas:[l.teclaDoDock.toUpperCase()]})),
     {nome:'Abrir a busca geral', teclas:combinacaoDaBusca(), juntas:true},
     {nome:'Mover a pasta do projeto ou da página aberta', teclas:['M']},
+    {nome:'Renomear a nota aberta, o projeto ou a pasta da página (os links são atualizados)', teclas:['F2']},
+    {nome:'Excluir a nota aberta, o projeto ou a pasta da página (vai para a lixeira do vault)', teclas:['Delete']},
     {nome:'Desfazer a última mudança (enquanto o recado aparece)', teclas:['Ctrl','Z'], juntas:true},
     {nome:'Consultar os atalhos', teclas:[teclaDaAjuda]},
     {nome:'Fechar a janela ou o detalhe atual', teclas:[teclaDeFechar]}
@@ -64,10 +66,12 @@ function abrirAjudaDosAtalhos() {
     {nome:'Pular a abertura (ou clique na cidade)', teclas:[teclaDeFechar]}
   ]) + grupo('Na folha', [
     {nome:'Abrir o item anterior ou o seguinte da lista', teclas:['ArrowUp','ArrowDown']},
-    {nome:'Abrir na mesa ou voltar a espiar', teclas:['F']},
+    {nome:'Maximizar a folha (abrir na mesa) ou voltar a espiar', teclas:['F', 'Z']},
     {nome:'Voltar à folha anterior da pilha', teclas:['Alt','ArrowLeft'], juntas:true},
     {nome:'Escrever na nota (ou dois cliques no texto)', teclas:['E']},
     {nome:'Mover a nota para outra pasta', teclas:['M']},
+    {nome:'Renomear a nota', teclas:['F2']},
+    {nome:'Excluir a nota (vai para a lixeira do vault)', teclas:['Delete']},
     {nome:'Levar o trecho selecionado para uma nota nova (no modo Escrever)', teclas:['Alt','M'], juntas:true},
     {nome:'Voltar a ler, salvando antes (no modo Escrever)', teclas:[teclaDeFechar]},
     {nome:'Salvar agora (o modo Escrever também salva sozinho)', teclas:['Ctrl','S'], juntas:true},

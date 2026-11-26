@@ -40,7 +40,7 @@ function lugarDoCaminho(caminho, raizes, lista = LUGARES) {
 
 // Os lugares próprios ficam em aios_lugares, uma linha por lugar: nome|pasta|tecla|ícone|tags|menu. No menu, o
 // lugar ganha botão no dock, página e (se houver) tecla; fora dele, aparece só na busca e na caixa Mover.
-const TECLAS_DO_APP = new Set(['h', 't', 'd', 'p', 'n', 'r', 'm', 'e', 'f', 'j', 'k']);
+const TECLAS_DO_APP = new Set(['h', 't', 'd', 'p', 'n', 'r', 'm', 'e', 'f', 'j', 'k', 'z']);
 const ICONES_DOS_LUGARES = {notas:'Nota', pacote:'Caixa', pena:'Pena', arquivo:'Arquivo', imagem:'Imagem', midia:'Mídia',
   planilha:'Planilha', selo:'Selo', disquete:'Disquete', mesa:'Mesa', cadeado:'Cadeado', tema:'Paleta'};
 const tagDoNome = nome => semAcento(nome).replace(/[^a-z0-9/_-]+/g, '-').replace(/^-+|-+$/g, '');

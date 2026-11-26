@@ -1211,6 +1211,15 @@ body[data-momento=dia]:not([data-tempo=chuva],[data-tempo=garoa],[data-tempo=tro
 .mover-nota svg{width:14px;height:14px}
 .mover-nota kbd{font:600 9px/1.2 ui-monospace,monospace;border:2px solid var(--linha);padding:0 3px;opacity:.8}
 .mover-nota:hover{border-color:var(--acento);color:var(--texto)}
+.excluir-alvo:hover{border-color:#ff8a94;color:#ffd0d4}
+#renomear-ou-excluir[open]{width:min(460px,94vw)}
+.corpo-mudanca{display:grid;gap:12px;padding:16px 21px 18px}
+.corpo-mudanca p{margin:0}
+#estado-mudanca:empty{display:none}
+#estado-mudanca{color:#ffb3a0}
+#confirmar-mudanca.perigo{color:#ffb4a8;border-color:#ff8a94}
+.acoes-da-mudanca{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.acoes-da-mudanca kbd{font:600 9px/1.2 ui-monospace,monospace;border:2px solid var(--linha);padding:0 3px;margin-left:4px;opacity:.8}
 body[data-levando] #dock .lugar-do-dock{outline:2px dashed color-mix(in srgb,var(--acento) 55%,transparent);outline-offset:-4px}
 #dock .recebe-mudanca{background:color-mix(in srgb,var(--acento) 20%,transparent);color:var(--acento);outline:2px solid var(--acento)!important}
 

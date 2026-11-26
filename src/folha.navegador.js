@@ -78,7 +78,7 @@ function conteudoDaNota(nota) {
   const titulo = dia ? 'Diária de '+porExtenso(dia, {weekday:'long', day:'numeric', month:'long'}) : nota.titulo;
   // Na mesa, o texto e a ficha ficam lado a lado; em Espiar, a ficha entra entre o destaque e o corpo.
   return '<div class="texto-da-nota"><header class="cabeca-da-nota"><small>'+escapar(nota.tipo)+(nota.exemplo ? ' · Exemplo' : '')+'</small><h2 id="titulo-nota">'+
-    escapar(titulo)+'</h2><p class="caminho">'+escapar(nota.caminho)+'</p><div class="acoes-da-nota">'+modosDaFolha(false)+botaoDeMoverNota()+'</div></header>'+foco+
+    escapar(titulo)+'</h2><p class="caminho">'+escapar(nota.caminho)+'</p><div class="acoes-da-nota">'+modosDaFolha(false)+botaoDeMoverNota()+botoesDeRenomearEExcluir()+'</div></header>'+foco+
     '<div class="corpo-md">'+(corpo || '<p class="vazio">Nota sem texto.</p>')+'</div>'+
     (ligadas.length ? '<section class="ligadas"><h3>Notas relacionadas</h3>'+ligadas.map(tituloDeNota).join('')+'</section>' : '')+'</div>'+fichaDaNota(nota);
 }
@@ -129,7 +129,7 @@ function desenharFolha({transicao = null, rolar = false, rolagem = null} = {}) {
   botaoMesa.innerHTML = icone(mesa ? 'espiar' : 'mesa');
   botaoMesa.setAttribute('aria-pressed', String(mesa));
   botaoMesa.setAttribute('aria-label', mesa ? 'Voltar a espiar' : 'Abrir na mesa');
-  botaoMesa.title = (mesa ? 'Voltar a espiar' : 'Abrir na mesa')+' (F)';
+  botaoMesa.title = (mesa ? 'Voltar a espiar' : 'Abrir na mesa')+' (F ou Z)';
   const trilho = $('#trilho-da-folha');
   trilho.hidden = !(mesa && folha.lista.length);
   trilho.innerHTML = trilho.hidden ? '' : trilhoDaFolha();
@@ -346,7 +346,8 @@ document.addEventListener('keydown', evento => {
   if (evento.target.isContentEditable || evento.target.closest?.('input,textarea,select,[role="textbox"]')) return;
   if (evento.key === 'Escape') { evento.preventDefault(); fecharFolha(); return; }
   if (evento.shiftKey) return;
-  if (evento.key.toLowerCase() === 'f' && !evento.repeat) { evento.preventDefault(); alternarMesa(); return; }
+  // F ou Z: abrir na mesa (a folha maximizada) ou voltar a espiar.
+  if (['f', 'z'].includes(evento.key.toLowerCase()) && !evento.repeat) { evento.preventDefault(); alternarMesa(); return; }
   const passo = {ArrowDown:1, ArrowUp:-1, j:1, k:-1}[evento.key];
   // Dentro do texto da nota, as setas continuam rolando a folha.
   if (passo && !(evento.key.startsWith('Arrow') && evento.target.closest?.('#conteudo-da-folha')) && irNaLista(passo)) evento.preventDefault();

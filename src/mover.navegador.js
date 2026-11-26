@@ -379,7 +379,8 @@ async function aplicarMudancaNoIndice(fonte, {sairam = [], entraram = [], pastas
 }
 
 // `criada` é a pasta nova que a mudança abre (o desfazer a tira, se ficar vazia).
-async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criada = null) {
+// `principalDaPasta`: ao renomear a pasta de um projeto, a nota principal (de mesmo nome) muda de nome junto.
+async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criada = null, {principalDaPasta = null, renomear = false} = {}) {
   const conteudo = alvo.tipo === 'pasta' ? await conteudoNoDisco(alvo.caminho) : {arquivos:[], subpastas:[]};
   const conhecidos = new Set([...indice.notas.map(n => n.caminho), ...pastasDoVault(), ...conteudo.arquivos].map(c => Dominio.paraComparar(c)));
   const protegidas = [...Object.values(indice.lugares), indice.configuracaoDaDiaria?.pasta].filter(Boolean);
@@ -388,6 +389,8 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
   if (plano.erro) throw new Error(plano.erro);
   if (!plano.movimentos.length) throw new Error('A pasta está vazia: não há o que mover.');
   if (criada) plano.pastasCriar.unshift(criada);
+  const principal = principalDaPasta && plano.renomeada ? plano.movimentos.find(m => mesmoCaminho(m.de, principalDaPasta)) : null;
+  if (principal) principal.para = juntarCaminho(plano.pastaNova, plano.renomeada.para + extensaoDoNome(ultimaParte(principal.de)));
   const velho = indice.lugarDe(alvo.caminho), novo = indice.lugarDe(destino);
   const trocar = trocarTagsLigado() && novo?.id !== velho?.id;
   // As notas que citam algum arquivo que muda pelo caminho; com o nome trocado, também as que citam pelo nome.
@@ -398,9 +401,9 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
     return variantes.some(v => texto.includes(v));
   }).map(n => n.caminho);
   const nomes = new Map();
-  if (plano.renomeada && alvo.tipo === 'nota') {
-    nomes.set(Dominio.paraComparar(plano.renomeada.de), plano.renomeada.para);
-    revisar.push(...indice.conexoes.backlinksDe(alvo.caminho).map(c => c.origem));
+  if (plano.renomeada && (alvo.tipo === 'nota' || principal)) {
+    nomes.set(Dominio.paraComparar(principal ? semExtensaoMd(ultimaParte(principal.de)) : plano.renomeada.de), plano.renomeada.para);
+    revisar.push(...indice.conexoes.backlinksDe(principal ? principal.de : alvo.caminho).map(c => c.origem));
   }
   const registro = await naVezDaMudanca(acesso, () => gravarMudanca(fonte, plano, {lugar:trocar ? novo : undefined, tagsDosLugares:indice.tagsDosLugares, revisar, nomes, criarPasta:criarPastaNoDisco}));
   if (acesso !== acessoAoVault) return null;
@@ -417,7 +420,8 @@ async function moverNoVault(fonte, acesso, alvo, destino, nomeDaPrincipal, criad
   return {depois:async () => {
     if (folhaNaNota) await fecharFolhaEsperandoOHistorico();
     seguirAMudanca(alvo, plano, folhaNaNota);
-    mostrarRecado(nome+' foi para '+onde+(extras.length ? ' · '+extras.join(' · ') : '')+'.', false, {rotulo:'Desfazer', executar:desfazerUltimaMudanca});
+    const feito = renomear ? (alvo.tipo === 'pasta' ? (principal ? 'O projeto “' : 'A pasta “')+alvo.nome+'”' : '“'+alvo.nome+'”')+' agora se chama “'+plano.renomeada.para+'”' : nome+' foi para '+onde;
+    mostrarRecado(feito+(extras.length ? ' · '+extras.join(' · ') : '')+'.', false, {rotulo:'Desfazer', executar:desfazerUltimaMudanca});
   }};
 }
 

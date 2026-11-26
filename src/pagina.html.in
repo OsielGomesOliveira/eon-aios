@@ -16,7 +16,7 @@
   <div class="fuso" data-zona="America/Toronto" role="group" aria-label="Toronto, Canadá"><span>Toronto</span><time></time><small></small></div>
   <div class="fuso" data-zona="Europe/Stockholm" role="group" aria-label="Estocolmo, Suécia"><span>Estocolmo</span><time></time><small></small></div>
 </div>
-<div class="acoes"><button type="button" id="abrir-captura" data-requer-carteira disabled aria-label="Capturar uma tarefa" title="Capturar uma tarefa (N)" aria-keyshortcuts="N" aria-haspopup="dialog" aria-controls="captura"></button><button type="button" class="atalho-busca" data-requer-carteira disabled data-buscar aria-label="Busca geral" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span class="lupa" aria-hidden="true"></span><span class="nome-busca">Buscar</span><kbd>Ctrl K</kbd></button>
+<div class="acoes"><button type="button" id="abrir-captura" data-requer-carteira disabled aria-label="Capturar uma tarefa, nota ou projeto" title="Capturar uma tarefa, nota ou projeto (N)" aria-keyshortcuts="N" aria-haspopup="dialog" aria-controls="captura"></button><button type="button" class="atalho-busca" data-requer-carteira disabled data-buscar aria-label="Busca geral" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span class="lupa" aria-hidden="true"></span><span class="nome-busca">Buscar</span><kbd>Ctrl K</kbd></button>
   <div class="acoes-do-vault">
     <span class="lugar-da-ajuda"><button type="button" id="abrir-atalhos" aria-label="Atalhos de teclado" aria-haspopup="dialog" aria-controls="ajuda-atalhos" aria-keyshortcuts="?"></button></span>
     <button type="button" id="abrir-ajustes" data-requer-carteira disabled aria-label="Ajustes" aria-haspopup="dialog" aria-controls="preferencias"></button>

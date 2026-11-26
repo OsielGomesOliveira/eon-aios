@@ -465,6 +465,10 @@ body[data-capas-animadas]:not(:has(dialog[open])) .movimento-em-pixels{animation
 
 .barra-do-quadro{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:12px 0}
 .barra-do-quadro .abas{margin:0}
+.filtros-do-quadro{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.novo-projeto{display:inline-flex;align-items:center;gap:6px}
+.novo-projeto svg{width:14px;height:14px}
+.novo-projeto kbd{font:600 10px/1 ui-monospace,monospace;color:var(--acento);border:2px solid var(--linha);padding:2px 4px}
 .opcoes-do-quadro{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .alternar-concluida{display:inline-flex;align-items:center;gap:6px;padding:6px 9px}
 .alternar-concluida svg{width:12px;height:12px;color:var(--acento)}

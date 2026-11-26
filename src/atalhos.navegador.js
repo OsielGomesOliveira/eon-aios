@@ -6,7 +6,7 @@ const atalhosDosAmbientes = {
     if (nota && folha.aberta && folha.caminho === nota.caminho) abrirEscrita({fim:true});
   }},
   p: {nome:'Projetos', executar() { navegar('projetos'); }},
-  n: {nome:'Capturar uma tarefa ou criar uma nota', executar() { abrirCaptura(); }},
+  n: {nome:'Capturar uma tarefa, criar uma nota ou um projeto (na página Projetos, abre em Projeto)', executar() { abrirCaptura(); }},
   r: {nome:'Triar a Entrada: uma nota por vez', executar() { comecarTriagem(); }}
 };
 

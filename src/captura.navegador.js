@@ -1,20 +1,26 @@
 // A captura rápida: N (ou o + do topo) abre um campo. Em Tarefa, Enter grava a tarefa na diária de hoje
 // (criada antes, se faltar) e deixa o campo pronto para a próxima; em Nota, Enter cria a nota e a abre
-// na folha, já para escrever. Esc fecha.
+// na folha, já para escrever; em Projeto, Enter cria a pasta do projeto com a nota principal dentro, abre a
+// página dele e a nota para escrever. Na página Projetos o N já abre em Projeto. Esc fecha.
 const captura = document.getElementById('captura');
 const campoDaCaptura = document.getElementById('texto-da-captura');
 let quandoDaCaptura = null;
 let tipoDaCaptura = 'tarefa';
+// O tipo que o N lembra entre uma captura e outra (Tarefa ou Nota); Projeto vale só para a vez em que foi escolhido.
+let tipoLembrado = 'tarefa';
+const tipoInicialDaCaptura = () => pagina === 'projetos' && !projetoAtual ? 'projeto' : tipoLembrado;
 let gravandoCaptura = false;
 
-// A nota nova nasce na pasta que está à vista (Entrada, Áreas, Recursos ou Arquivo); fora delas, na Entrada.
+// A nota nova nasce na pasta que está à vista: a do projeto aberto, ou a de Entrada, Áreas, Recursos ou Arquivo
+// (a subpasta aberta, se houver); fora delas, na Entrada.
 function pastaDaNotaNova() {
+  if (pagina === 'projetos' && projetoAtual) return projetoAtual.pasta;
   if (['entrada', 'areas', 'resources', 'archive'].includes(pagina)) return pastaAberta || indice.organizacao.pastas[pagina];
   return indice.organizacao.pastas.entrada;
 }
 
 function prepararCaptura() {
-  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota']].map(([id, rotulo]) =>
+  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota'], ['projeto', 'Projeto']].map(([id, rotulo]) =>
     '<button type="button" class="chip-do-bilhete" data-tipo-captura="'+id+'" aria-pressed="'+(id === tipoDaCaptura)+'">'+rotulo+'</button>').join('');
   captura.dataset.tipo = tipoDaCaptura;
   if (tipoDaCaptura === 'nota') {
@@ -23,6 +29,15 @@ function prepararCaptura() {
     campoDaCaptura.setAttribute('aria-label', 'Título da nota nova');
     captura.querySelector('.quando-da-captura').innerHTML = '';
     document.getElementById('destino-da-captura').textContent = 'Nasce em '+(pasta || 'a raiz do vault')+' · Enter abre para escrever · Esc fecha';
+    return;
+  }
+  if (tipoDaCaptura === 'projeto') {
+    const raiz = indice.lugares.projetos;
+    campoDaCaptura.placeholder = 'Nome do projeto';
+    campoDaCaptura.setAttribute('aria-label', 'Nome do projeto novo');
+    captura.querySelector('.quando-da-captura').innerHTML = '';
+    document.getElementById('destino-da-captura').textContent = raiz ? 'Vira uma pasta em '+raiz+', com a nota principal · Enter abre para escrever · Esc fecha' :
+      'Escolha a pasta dos projetos em Ajustes para criar projetos · Esc fecha';
     return;
   }
   campoDaCaptura.placeholder = 'Nova tarefa';
@@ -35,7 +50,7 @@ function prepararCaptura() {
   document.getElementById('destino-da-captura').textContent = (existe ? 'Vai para a diária de hoje' : 'A diária de hoje será criada')+' · Enter grava · Esc fecha';
 }
 
-function abrirCaptura(tipo = tipoDaCaptura) {
+function abrirCaptura(tipo = tipoInicialDaCaptura()) {
   if (!indice || captura.matches(':popover-open')) return;
   tipoDaCaptura = tipo;
   atualizarRelogio();
@@ -45,17 +60,36 @@ function abrirCaptura(tipo = tipoDaCaptura) {
   campoDaCaptura.focus();
 }
 
+// O projeto novo é uma pasta dentro da pasta dos projetos, com a nota de mesmo nome (a principal) dentro.
+// Devolve a pasta, ou null com o recado do problema.
+function pastaDoProjetoNovo(titulo) {
+  const raiz = indice.lugares.projetos;
+  if (!raiz) { mostrarRecado('Escolha a pasta dos projetos em Ajustes para criar projetos.', true); return null; }
+  const nome = nomeDeNotaNova(titulo), pasta = juntarCaminho(raiz, nome);
+  const existe = indice.projetos.some(p => mesmoCaminho(p.pasta, pasta)) || (indice.pastas ?? []).some(p => mesmoCaminho(p, pasta));
+  if (existe) { mostrarRecado('Já existe a pasta “'+nome+'” em '+raiz+'. Escolha outro nome.', true); return null; }
+  return pasta;
+}
+
 async function criarNotaDaCaptura() {
   const titulo = campoDaCaptura.value.trim();
   if (!titulo || gravandoCaptura) return;
+  const projeto = tipoDaCaptura === 'projeto';
+  const pasta = projeto ? pastaDoProjetoNovo(titulo) : pastaDaNotaNova();
+  if (projeto && !pasta) return;
   gravandoCaptura = true;
   captura.setAttribute('aria-busy', 'true');
   try {
-    const caminho = await criarNotaNova(titulo, pastaDaNotaNova());
+    const caminho = await criarNotaNova(titulo, pasta);
     if (!caminho) return;
     campoDaCaptura.value = '';
     captura.hidePopover();
     document.dispatchEvent(new CustomEvent('eon:captura'));
+    if (projeto) {
+      if (pagina !== 'projetos') navegar('projetos');
+      abrirProjeto(caminho);
+      mostrarRecado('Projeto criado: '+caminho+'.');
+    }
     lerNota(caminho, origemDaLeitura());
     abrirEscrita({fim:true});
   } catch (erro) {
@@ -67,7 +101,7 @@ async function criarNotaDaCaptura() {
 }
 
 async function gravarCaptura() {
-  if (tipoDaCaptura === 'nota') return criarNotaDaCaptura();
+  if (tipoDaCaptura === 'nota' || tipoDaCaptura === 'projeto') return criarNotaDaCaptura();
   const linha = linhaDaTarefaNova(campoDaCaptura.value, quandoDaCaptura, hoje);
   if (!linha || gravandoCaptura) return;
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para capturar tarefas, abra o vault com permissão de escrita.', true); return; }
@@ -109,13 +143,16 @@ async function gravarCaptura() {
 }
 
 document.getElementById('abrir-captura').innerHTML = icone('mais');
-document.getElementById('abrir-captura').addEventListener('click', abrirCaptura);
+document.getElementById('abrir-captura').addEventListener('click', () => abrirCaptura());
+// O botão Novo projeto da página Projetos.
+document.addEventListener('click', evento => { if (evento.target.closest('[data-novo-projeto]')) abrirCaptura('projeto'); });
 captura.querySelector('.sinal-da-captura').innerHTML = icone('mais');
 captura.addEventListener('submit', evento => { evento.preventDefault(); gravarCaptura(); });
 captura.addEventListener('click', evento => {
   const tipo = evento.target.closest('[data-tipo-captura]');
   if (tipo) {
     tipoDaCaptura = tipo.dataset.tipoCaptura;
+    if (tipoDaCaptura !== 'projeto') tipoLembrado = tipoDaCaptura;
     prepararCaptura();
     campoDaCaptura.focus();
     return;

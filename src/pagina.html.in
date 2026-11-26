@@ -11,7 +11,7 @@
 <body>
 <header class="barra"><button class="marca" type="button" id="abrir-sobre" aria-haspopup="dialog" aria-controls="sobre-eon" aria-label="Sobre o EON" title="Sobre o EON"><span aria-hidden="true" class="marca-pixel"></span><span class="nome-da-marca">EON</span> <small>AIOS</small></button><nav class="trilha" id="trilha" aria-label="Caminho de navegação"></nav>
 <div class="fusos" role="group" aria-label="Horários atuais">
-  <div class="grupo-horario-local"><button type="button" class="fuso" id="horario-local" data-requer-carteira disabled popovertarget="consulta-calendario" aria-haspopup="dialog" aria-expanded="false" title="Consultar o calendário"><span>Local</span><time id="relogio"></time></button>
+  <div class="grupo-horario-local"><button type="button" class="fuso" id="horario-local" data-requer-carteira disabled popovertarget="consulta-calendario" aria-haspopup="dialog" aria-expanded="false" title="Consultar o calendário"><span>São Paulo</span><time id="relogio"></time></button>
     <button type="button" id="clima-local" popovertarget="consulta-clima" aria-label="Clima local" title="Clima local"></button></div>
   <div class="fuso" data-zona="America/Toronto" role="group" aria-label="Toronto, Canadá"><span>Toronto</span><time></time><small></small></div>
   <div class="fuso" data-zona="Europe/Stockholm" role="group" aria-label="Estocolmo, Suécia"><span>Estocolmo</span><time></time><small></small></div>

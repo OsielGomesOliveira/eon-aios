@@ -92,9 +92,7 @@ dialog header>.trilha{flex:1;min-width:0;margin-right:10px}
 .fuso span{grid-column:1/-1;color:var(--mudo);font-size:11px;line-height:1}
 .fuso time{font:650 16px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 #horario-local{padding:5px 7px;text-align:left;border-radius:0}
-#horario-local span::after{content:'';display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-left:5px}
 #horario-local:is(:hover,[aria-expanded=true]){background:#ffffff10;color:var(--acento)}
-#horario-local[aria-expanded=true] span::after{transform:rotate(225deg)}
 .fuso small{color:var(--acento);font:500 10px/1 ui-monospace,monospace;white-space:nowrap}
 .barra .acoes{margin-left:0}
 .canto,.total,.corpo-cartao small,.banner small{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
@@ -1563,7 +1561,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <body>
 <header class="barra"><button class="marca" type="button" id="abrir-sobre" aria-haspopup="dialog" aria-controls="sobre-eon" aria-label="Sobre o EON" title="Sobre o EON"><span aria-hidden="true" class="marca-pixel"></span><span class="nome-da-marca">EON</span> <small>AIOS</small></button><nav class="trilha" id="trilha" aria-label="Caminho de navegação"></nav>
 <div class="fusos" role="group" aria-label="Horários atuais">
-  <div class="grupo-horario-local"><button type="button" class="fuso" id="horario-local" data-requer-carteira disabled popovertarget="consulta-calendario" aria-haspopup="dialog" aria-expanded="false" title="Consultar o calendário"><span>Local</span><time id="relogio"></time></button>
+  <div class="grupo-horario-local"><button type="button" class="fuso" id="horario-local" data-requer-carteira disabled popovertarget="consulta-calendario" aria-haspopup="dialog" aria-expanded="false" title="Consultar o calendário"><span>São Paulo</span><time id="relogio"></time></button>
     <button type="button" id="clima-local" popovertarget="consulta-clima" aria-label="Clima local" title="Clima local"></button></div>
   <div class="fuso" data-zona="America/Toronto" role="group" aria-label="Toronto, Canadá"><span>Toronto</span><time></time><small></small></div>
   <div class="fuso" data-zona="Europe/Stockholm" role="group" aria-label="Estocolmo, Suécia"><span>Estocolmo</span><time></time><small></small></div>
@@ -21399,7 +21397,7 @@ document.addEventListener('input',e=>{
 function atualizarRelogio() {
   const agora=new Date(), novoHoje=dataLocal(agora);
   atualizarCeu(agora);
-  $('#relogio').innerHTML=letreiro(agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+  $('#relogio').innerHTML=letreiro(agora.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}));
   atualizarHorasDasCidades(agora);
   if (hoje!==novoHoje) {
     const antes=hoje;

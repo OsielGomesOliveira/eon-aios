@@ -84,9 +84,7 @@ dialog header>.trilha{flex:1;min-width:0;margin-right:10px}
 .fuso span{grid-column:1/-1;color:var(--mudo);font-size:11px;line-height:1}
 .fuso time{font:650 16px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 #horario-local{padding:5px 7px;text-align:left;border-radius:0}
-#horario-local span::after{content:'';display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-left:5px}
 #horario-local:is(:hover,[aria-expanded=true]){background:#ffffff10;color:var(--acento)}
-#horario-local[aria-expanded=true] span::after{transform:rotate(225deg)}
 .fuso small{color:var(--acento);font:500 10px/1 ui-monospace,monospace;white-space:nowrap}
 .barra .acoes{margin-left:0}
 .canto,.total,.corpo-cartao small,.banner small{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}

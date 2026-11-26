@@ -357,7 +357,7 @@ document.addEventListener('input',e=>{
 function atualizarRelogio() {
   const agora=new Date(), novoHoje=dataLocal(agora);
   atualizarCeu(agora);
-  $('#relogio').innerHTML=letreiro(agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+  $('#relogio').innerHTML=letreiro(agora.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}));
   atualizarHorasDasCidades(agora);
   if (hoje!==novoHoje) {
     const antes=hoje;

@@ -414,34 +414,48 @@ function placaDeTecnologia({bloco, linha, disco, sortear, cores, fino, riscar, a
 
 const cenasTematicas = {rock:palcoDeRock, horror:mansaoDeHorror, game:faseDeGame, space:orbitaNoEspaco, tecnologia:placaDeTecnologia};
 
+// Os efeitos desenham na tela fina: `fino` recebe pixels finos (FINO_DAS_CAPAS por unidade da grade).
 function pintarEfeitoTematico(ctx, tema, semente, cores) {
-  const sortear=sorteioDaCapa(semente ^ 0xa7189b);
-  const bloco=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(x,y,w,h);};
+  const sortear=sorteioDaCapa(semente ^ 0xa7189b), F=FINO_DAS_CAPAS;
+  const fino=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(x/F,y/F,w/F,h/F);};
   if(tema==='rock') {
-    // Acompanha os três refletores posicionados no começo do desenho do palco.
+    // Acompanha os três refletores posicionados no começo do desenho do palco: uma estrela de quatro pontas
+    // em cada lente, de miolo claro e braços que afinam.
     const palco=sorteioDaCapa(semente);
     for(const x of [palco(20,50),palco(115,155),palco(225,265)]) {
-      bloco(x-4,15,9,1,cores[9]);bloco(x,14,2,5,cores[3]);
+      const cx=x*F+1, cy=15*F;
+      fino(cx-8,cy,18,1,cores[9]); fino(cx-4,cy-1,10,3,cores[9]);
+      fino(cx,cy-4,2,10,cores[3]); fino(cx-1,cy-1,4,3,cores[3]);
     }
   } else if(tema==='horror') {
+    // Fiapos de névoa com as pontas afinando, em duas camadas.
     for(let i=0;i<15;i++) {
-      const x=sortear(7,262), y=sortear(65,79),w=sortear(6,18);
-      bloco(x,y,w,1,cores[1]);bloco(x+3,y-1,Math.max(2,w-5),1,cores[4]);
+      const x=sortear(7,262), y=sortear(65,79),w=sortear(6,18), w2=Math.max(2,w-5);
+      fino(x*F+2,y*F,w*F-4,1,cores[1]); fino(x*F,y*F+1,w*F,1,cores[1]);
+      fino((x+3)*F+2,(y-1)*F,w2*F-4,1,cores[4]); fino((x+3)*F,(y-1)*F+1,w2*F,1,cores[4]);
     }
   } else if(tema==='game') {
+    // Gemas lapidadas: coroa, cintura e pavilhão, com a faceta clara do lado da luz.
     const x=sortear(78,146), y=sortear(28,36);
+    const larguras=[2,4,6,8,8,6,6,4,4,2,2];
     for(let i=0;i<3;i++) {
-      const bx=x+i*12,by=y+Math.abs(1-i)*3;
-      bloco(bx,by-2,2,6,cores[3]);bloco(bx-1,by,4,2,cores[3]);bloco(bx,by,1,1,cores[2]);
+      const cx=(x+i*12)*F+2, topo=(y+Math.abs(1-i)*3-2)*F;
+      larguras.forEach((w,r)=>fino(cx-w/2,topo+r,w,1,cores[3]));
+      fino(cx-2,topo+1,2,1,cores[2]); fino(cx-3,topo+2,2,2,cores[2]); fino(cx-1,topo+5,2,3,cores[2]);
     }
   } else if(tema==='space') {
+    // O meteoro: rastro liso que afina para trás e a cabeça com um brilho em cruz.
     const x=sortear(33,186),y=sortear(6,15);
-    for(let i=0;i<10;i++)bloco(x+i,y+Math.floor(i/2),2,1,i<5?cores[4]:cores[2]);
-    bloco(x+10,y+5,2,2,cores[3]);
+    for(let j=0;j<20;j++) fino(x*F+j,y*F+Math.round(j/2),2,j<6?1:2,j<10?cores[4]:cores[2]);
+    fino((x+10)*F,(y+5)*F,4,4,cores[3]); fino((x+10)*F-2,(y+5)*F+1,8,2,cores[3]); fino((x+10)*F+1,(y+5)*F-2,2,8,cores[3]);
   } else {
+    // Os LEDs acesos na pastilha, com um halo em cruz, e o pulso correndo pelas pernas do chip.
     const chip=sorteioDaCapa(semente);
     const cx=chip(96,195),cy=chip(43,53);
-    for(let i=0;i<4;i++){bloco(cx-9+5*i,cy-7+5*(i%3),2,2,cores[3]);}
-    for(let i=0;i<8;i++){bloco(cx-16+i*4,cy+18,1,2,cores[2]);}
+    for(let i=0;i<4;i++){
+      const lx=(cx-9+5*i)*F, ly=(cy-7+5*(i%3))*F;
+      fino(lx-2,ly+1,8,2,cores[2]); fino(lx+1,ly-2,2,8,cores[2]); fino(lx,ly,4,4,cores[3]);
+    }
+    for(let i=0;i<8;i++){fino((cx-16+i*4)*F,(cy+18)*F,2,4,cores[2]); fino((cx-16+i*4)*F,(cy+18)*F+1,1,2,cores[3]);}
   }
 }

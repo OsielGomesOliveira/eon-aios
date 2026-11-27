@@ -929,11 +929,16 @@ function pintarDetalheAnimado(ctx,ilustracao,semente) {
         const i=j/F, tom=i>comprimento*0.65?4:i>comprimento*0.3?2:9, alto=i>comprimento*0.65?1:i<4?3:2;
         pixel(x+j/F,(Math.round(y*F-j*0.55)-(alto>2?1:0))/F,1/F,alto/F,tom);
       }
-      pixel(x-1,y,3,1,3);pixel(x,y-1,1,3,3);
+      // A cabeça: miolo claro e um brilho em cruz de braços finos.
+      pixel(x-1,y+0.5,3,0.5,3);pixel(x+0.5,y-1,0.5,3,3);pixel(x,y,1,1,3);
     }
   } else {
     for(const [x,y,w,h,tom] of sinais) pixel(x,y,w,h,tom);
-    if(efeito==='vagalumes') for(let i=0;i<6;i++)pixel(sortear(15,275),sortear(41,74),1,1,3);
+    // Vaga-lumes: um ponto aceso com o halo em cruz, na tela fina.
+    if(efeito==='vagalumes') for(let i=0;i<6;i++){
+      const x=sortear(15,275), y=sortear(41,74);
+      pixel(x-0.5,y+0.5,2,0.5,2);pixel(x+0.5,y-0.5,0.5,2,2);pixel(x,y,1,1,3);
+    }
   }
 }
 

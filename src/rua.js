@@ -582,11 +582,30 @@ function pintarFundoDaRua(ctx, aceso, {largura, cx, topo, hora, sortear}) {
   for (let x = -16; x < L;) {
     const w = sortear(24, 56), alto = sortear(36, 124);
     b(x, CH - alto, w, alto, h.meio); b(x, CH - alto, w, 2, h.meioTopo); b(x + w - 3, CH - alto + 2, 3, alto - 2, h.longe);
+    // O detalhe de cada prédio sai de um acaso fixo pela posição (o mesmo na cidade apagada e na acesa), sem mexer no
+    // sorteio da composição: o rodapé de cada andar, e no teto ora uma antena, ora as máquinas do ar-condicionado.
+    const jeito = acasoDaRua(x * 0.37 + alto * 1.3);
+    for (let fy = CH - alto + 14; fy < CH - 6; fy += 9) b(x + 1, fy, w - 4, 1, h.meioTopo + '66');
+    if (jeito < 0.28) {
+      const ax = x + 4 + Math.floor(jeito * 40);
+      b(ax, CH - alto - 10, 1, 10, h.meioTopo); b(ax - 2, CH - alto - 7, 5, 1, h.meioTopo); b(ax - 1, CH - alto - 4, 3, 1, h.meioTopo);
+    } else if (jeito < 0.55 && w > 30) {
+      for (const mx of [x + w - 16, x + w - 26]) { b(mx, CH - alto - 4, 7, 4, h.meioTopo); b(mx + 1, CH - alto - 3, 2, 2, h.meio); b(mx + 4, CH - alto - 3, 2, 1, h.meio); }
+    }
     if (sortear(0, 2) === 0) { const caixa = x + sortear(4, w - 12); b(caixa, CH - alto - 5, 8, 5, h.meio); b(caixa, CH - alto - 5, 8, 1, h.meioTopo); }
     for (let wy = CH - alto + 6; wy < CH - 6; wy += 9) for (let wx = x + 4; wx < x + w - 7; wx += 6) {
       if (!sortear(0, 3)) {
         b(wx, wy, 4, 4, aceso ? h.meioLuz : h.meioApagada); b(wx, wy + 4, 4, 1, h.meioTopo);
-        if (aceso) b(wx, wy, 4, 1, '#ffffff26');
+        if (aceso) { b(wx, wy, 4, 1, '#ffffff26'); if (acasoDaRua(wx * 1.7 + wy) < 0.3) b(wx + 1, wy + 2, 2, 2, '#00000033'); }
+      }
+    }
+    // Nos prédios altos, a escada de incêndio na lateral: patamares, guarda-corpo e os lances em diagonal.
+    if (jeito > 0.72 && alto > 60) {
+      const ex = x + w - 15;
+      for (let py = CH - alto + 16; py < CH - 14; py += 18) {
+        b(ex, py, 11, 1, h.meioTopo); b(ex, py - 4, 11, 1, h.meioTopo + '99');
+        for (let k = 0; k < 11; k += 5) b(ex + k, py - 4, 1, 4, h.meioTopo + '99');
+        for (let k = 0; k < 9 && py + 1 + 2 * k < CH - 6; k++) b(ex + 1 + k, py + 1 + 2 * k, 1, 2, h.meioTopo + 'cc');
       }
     }
     x += w + sortear(4, 20);
@@ -595,6 +614,19 @@ function pintarFundoDaRua(ctx, aceso, {largura, cx, topo, hora, sortear}) {
   b(0, CH - 72, L, 4, h.trilho); b(0, CH - 72, L, 1, h.meioTopo); b(0, CH - 68, L, 1, aceso ? '#2b9fc4cc' : h.pilar);
   if (aceso) b(0, CH - 67, L, 1, '#2b9fc433');
   for (let px = 24; px < L; px += 88) { b(px, CH - 67, 4, 67, h.pilar); b(px + 3, CH - 67, 1, 67, '#00000033'); b(px - 2, CH - 67, 8, 3, h.trilho); }
+  // O trem do monotrilho parado na viga: três vagões de teto arredondado, janelas acesas com a energia e o farol na frente.
+  for (let k = 0; k < 3; k++) {
+    const tx = Math.round(L * 0.3) + k * 34;
+    b(tx + 1, CH - 84, 30, 1, A[5]); b(tx, CH - 83, 32, 11, A[4]); b(tx, CH - 83, 32, 1, A[5]); b(tx, CH - 74, 32, 2, A[2]);
+    for (let j = 0; j < 4; j++) {
+      const wx = tx + 3 + j * 7;
+      b(wx, CH - 81, 5, 4, aceso ? (j % 3 ? N.ambar : N.creme) : h.vidro ?? A[1]);
+      if (aceso) b(wx, CH - 81, 5, 1, '#ffffff55');
+    }
+    b(tx, CH - 76, 32, 1, aceso ? N.ciano : NA);
+    if (k < 2) b(tx + 32, CH - 78, 2, 2, A[2]);
+  }
+  b(Math.round(L * 0.3) + 100, CH - 79, 2, 2, aceso ? N.creme : NA);
   // O deque da rua: a borda, o friso de néon, as tábuas e as marcas na pista.
   b(0, CH, L, H - CH, h.deque); b(0, CH, L, 4, A[4]); b(0, CH, L, 1, A[5]);
   b(0, CH + 4, L, 1, aceso ? N.ciano2 : h.dequeLinha);

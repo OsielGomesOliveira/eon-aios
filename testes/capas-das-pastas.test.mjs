@@ -14,14 +14,17 @@ function desenho(caminho, escolhas) {
   return createHash('sha256').update(pixelsDaCena(cena)).update(cena.cores.join(',')).digest('hex');
 }
 
+// Os pintores escrevem na grade de 288 × 96 com o contexto escalado para a tela fina (FINO_DAS_CAPAS vezes): cada
+// retângulo tem de cair em pixels inteiros da tela fina.
+const FINO = runInContext('FINO_DAS_CAPAS', ctx), LARGURA = 288 * FINO, ALTURA = 96 * FINO;
 function pixelsDaCena(cena) {
-  const pixels = new Uint8Array(288 * 96);
-  const tela = {fillRect(x, y, largura, altura) {
-    const cor = cena.cores.indexOf(this.fillStyle);
+  const pixels = new Uint8Array(LARGURA * ALTURA);
+  const tela = {fillRect(...medidas) {
+    const cor = cena.cores.indexOf(this.fillStyle), [x, y, largura, altura] = medidas.map(v => v * FINO);
     assert.ok(cor >= 0 && [x,y,largura,altura].every(Number.isInteger));
-    for (let linha = Math.max(0, y); linha < Math.min(96,y + altura); linha++) {
-      const inicio = Math.max(0,x), fim = Math.min(288,x + largura);
-      if (fim > inicio) pixels.fill(cor, linha * 288 + inicio, linha * 288 + fim);
+    for (let linha = Math.max(0, y); linha < Math.min(ALTURA, y + altura); linha++) {
+      const inicio = Math.max(0,x), fim = Math.min(LARGURA,x + largura);
+      if (fim > inicio) pixels.fill(cor, linha * LARGURA + inicio, linha * LARGURA + fim);
     }
   }};
   ctx.pintarPaisagem(tela, cena);

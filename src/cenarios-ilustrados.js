@@ -1,27 +1,32 @@
 // Gravuras na grade de 288 × 96. Os números são posições na paleta de cada cena.
-function pincelDaIlustracao({bloco: retangulo, linha: segmento, cores, sortear, morros}) {
+// A elipse e a forma traçam na tela fina (FINO_DAS_CAPAS pixels por unidade), com o mesmo contorno de antes.
+function pincelDaIlustracao({bloco: retangulo, linha: segmento, cores, sortear, morros, fino}) {
+  const F = FINO_DAS_CAPAS;
   function bloco(x, y, largura, altura, tom) {
     retangulo(x, y, Math.round(largura), Math.round(altura), cores[tom]);
   }
   function linha(x1,y1,x2,y2,tom) { segmento(x1,y1,x2,y2,cores[tom]); }
   function elipse(x,y,rx,ry,tom) {
-    for (let dy = -ry; dy <= ry; dy++) {
-      const largura = Math.round(rx * Math.sqrt(1 - (dy/ry) ** 2));
-      bloco(x-largura,y+dy,largura*2+1,1,tom);
+    const cx = (x + 0.5) * F, cy = (y + 0.5) * F, ax = (rx + 0.5) * F, ay = (ry + 0.5) * F;
+    for (let fy = Math.floor(cy - ay); fy < Math.ceil(cy + ay); fy++) {
+      const dy = (fy + 0.5 - cy) / ay;
+      if (Math.abs(dy) >= 1) continue;
+      const meia = ax * Math.sqrt(1 - dy * dy), x0 = Math.round(cx - meia), x1 = Math.round(cx + meia);
+      if (x1 > x0) fino(x0, fy, x1 - x0, 1, cores[tom]);
     }
   }
   function forma(pontos,tom) {
-    const ys = pontos.map(p => p[1]);
+    const finos = pontos.map(([x, y]) => [x * F, y * F]), ys = finos.map(p => p[1]);
     for (let y=Math.floor(Math.min(...ys)); y<Math.max(...ys); y++) {
       const cruzamentos = [];
-      for (let i=0; i<pontos.length; i++) {
-        const [x1,y1]=pontos[i], [x2,y2]=pontos[(i+1)%pontos.length];
+      for (let i=0; i<finos.length; i++) {
+        const [x1,y1]=finos[i], [x2,y2]=finos[(i+1)%finos.length];
         if ((y1>y+0.5) !== (y2>y+0.5)) cruzamentos.push(x1+(x2-x1)*(y+0.5-y1)/(y2-y1));
       }
       cruzamentos.sort((a,b)=>a-b);
       for (let i=0;i+1<cruzamentos.length;i+=2) {
         const x=Math.round(cruzamentos[i]);
-        bloco(x,y,Math.round(cruzamentos[i+1])-x,1,tom);
+        fino(x,y,Math.round(cruzamentos[i+1])-x,1,cores[tom]);
       }
     }
   }

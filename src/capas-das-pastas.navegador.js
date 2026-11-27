@@ -46,12 +46,15 @@ function pintarQuadroDaPasta(quadro, escolhas, emMovimento = false) {
   const cena = quadro.dataset.lugar ? cenaDoLugar(quadro.dataset.lugar) :
     composicaoDaCapa(quadro.dataset.quadroPasta, escolhas, distribuicaoNoVault(escolhas));
   function camada(classe) {
+    // A tela tem FINO_DAS_CAPAS pixels por unidade da grade; o contexto já sai escalado para a grade de 288 × 96.
     const canvas = document.createElement('canvas');
-    canvas.width = larguraDaArte;
-    canvas.height = alturaDaArte;
+    canvas.width = larguraDaArte * FINO_DAS_CAPAS;
+    canvas.height = alturaDaArte * FINO_DAS_CAPAS;
     canvas.className = classe;
     quadro.append(canvas);
-    return canvas.getContext('2d');
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(FINO_DAS_CAPAS, 0, 0, FINO_DAS_CAPAS, 0, 0);
+    return ctx;
   }
   quadro.replaceChildren();
   escalaDasCapas.observe(quadro);

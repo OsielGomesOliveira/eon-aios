@@ -21,20 +21,22 @@ function contasDoDia() {
 }
 
 
-// Sete estrelas, de segunda a domingo. As dos dias limpos acendem e se ligam às vizinhas acesas.
-const PONTOS_DA_CONSTELACAO = [[2,11],[10,5],[19,8],[28,2],[37,7],[46,3],[55,10]];
+// Sete estrelas, de segunda a domingo, numa grade de 116 × 28. As dos dias limpos acendem num brilho de quatro pontas e se
+// ligam às vizinhas acesas por um traço fino; hoje brilha mais fraco; as outras são um ponto.
+const PONTOS_DA_CONSTELACAO = [[4,22],[20,10],[38,16],[56,4],[74,14],[92,6],[110,20]];
 function linhaEmPixels([x0, y0], [x1, y1]) {
   const pontos = [];
   const passos = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let i = 2; i < passos - 1; i++) pontos.push([Math.round(x0 + (x1 - x0) * i / passos), Math.round(y0 + (y1 - y0) * i / passos)]);
+  for (let i = 5; i < passos - 5; i++) pontos.push([Math.round(x0 + (x1 - x0) * i / passos), Math.round(y0 + (y1 - y0) * i / passos)]);
   return pontos;
 }
+const BRILHO_DA_ESTRELA = [[[0,0],[-1,0],[1,0],[0,-1],[0,1]], [[-2,0],[2,0],[0,-2],[0,2]], [[-3,0],[3,0],[0,-3],[0,3],[-1,-1],[1,-1],[-1,1],[1,1]]];
 function constelacaoDaSemana() {
   const segunda = segundaDaSemana(hoje);
   const dias = Array.from({length:7}, (_, i) => Dominio.somarDias(segunda, i));
   const estrelas = estrelasDaSemana(dias, indice.atividades, hoje);
   const acesas = estrelas.filter(e => e.limpo).length;
-  const pixel = (x, y, classe) => '<rect class="'+classe+'" x="'+x+'" y="'+y+'" width="1" height="1"/>';
+  const pixel = (x, y, classe, opacidade = '') => '<rect class="'+classe+'" x="'+x+'" y="'+y+'" width="1" height="1"'+(opacidade && ' fill-opacity="'+opacidade+'"')+'/>';
   let desenho = '';
   for (let i = 1; i < 7; i++) {
     if (estrelas[i - 1].limpo && estrelas[i].limpo) desenho += linhaEmPixels(PONTOS_DA_CONSTELACAO[i - 1], PONTOS_DA_CONSTELACAO[i]).map(([x, y]) => pixel(x, y, 'traco')).join('');
@@ -43,10 +45,11 @@ function constelacaoDaSemana() {
     const [x, y] = PONTOS_DA_CONSTELACAO[i];
     const classe = estrela.limpo ? 'acesa' : estrela.data === hoje ? 'hoje' : estrela.futuro ? 'futura' : 'apagada';
     desenho += estrela.limpo || estrela.data === hoje ?
-      [[x,y-1],[x-1,y],[x,y],[x+1,y],[x,y+1]].map(([px, py]) => pixel(px, py, classe)).join('') : pixel(x, y, classe);
+      BRILHO_DA_ESTRELA.map((pontos, k) => pontos.map(([dx, dy]) => pixel(x + dx, y + dy, classe, ['', '.7', '.35'][k])).join('')).join('') :
+      pixel(x, y, classe) + pixel(x + 1, y, classe, '.5') + pixel(x, y + 1, classe, '.5');
   });
   const rotulo = 'Constelação da semana: '+quantidade(acesas, 'dia limpo', 'dias limpos')+' de 7';
-  return '<span class="constelacao" role="img" aria-label="'+rotulo+'" title="'+rotulo+'"><svg viewBox="0 0 58 14" shape-rendering="crispEdges">'+desenho+'</svg></span>';
+  return '<span class="constelacao" role="img" aria-label="'+rotulo+'" title="'+rotulo+'"><svg viewBox="0 0 116 28" shape-rendering="crispEdges">'+desenho+'</svg></span>';
 }
 
 // O que o pinguim trouxe hoje: a carta da semana (se chegou), a diária de um ano atrás e uma nota antiga.

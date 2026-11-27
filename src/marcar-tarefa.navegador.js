@@ -10,13 +10,15 @@ let filaDasMarcas = Promise.resolve();
 let redesenhoDasMarcas = 0;
 let recadoSome = 0;
 
-// Caixa de 8 × 8 pixels com os cantos em degrau; o visto é desenhado da esquerda para a direita.
+// Caixa de 16 × 16 pixels com os cantos arredondados em degrau; o visto é desenhado da esquerda para a direita.
 const desenhoDaCaixa = {
-  moldura: ['.######.','#......#','#......#','#......#','#......#','#......#','#......#','.######.'],
-  visto: ['........','........','......#.','.#...##.','.##.##..','..###...','...#....','........']
+  moldura: ['..############..','.##############.','###..........###','##............##','##............##','##............##','##............##','##............##',
+    '##............##','##............##','##............##','##............##','##............##','###..........###','.##############.','..############..'],
+  visto: ['................','................','................','................','............##..','...........###..','..........###...','..##.....###....',
+    '..###...###.....','...###.###......','....#####.......','.....###........','......#.........','................','................','................']
 };
-const caixaEmPixels = '<svg class="caixa-pixel" aria-hidden="true" viewBox="0 0 8 8" shape-rendering="crispEdges">'+
-  '<rect class="miolo" x="1" y="1" width="6" height="6"/><path class="moldura" d="'+caminhoEmPixels(desenhoDaCaixa.moldura)+
+const caixaEmPixels = '<svg class="caixa-pixel" aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">'+
+  '<rect class="miolo" x="2" y="2" width="12" height="12"/><path class="moldura" d="'+caminhoEmPixels(desenhoDaCaixa.moldura)+
   '"/><path class="visto" d="'+caminhoEmPixels(desenhoDaCaixa.visto)+'"/></svg>';
 
 function feitaNaTela(item) {

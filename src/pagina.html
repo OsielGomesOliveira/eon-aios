@@ -131,6 +131,14 @@ body[data-capas-animadas]:not(:has(dialog[open])) :is(.destaque,.banner){backgro
 .canto{position:absolute;top:20px;left:24px;display:flex;align-items:center;gap:9px;padding:7px 10px;background:#171319df;color:#f9f0e7;border:2px solid #ffffff2f;border-radius:0;font-size:10px;line-height:1.35}
 svg{width:24px;height:24px;vertical-align:middle;flex-shrink:0}
 .canto svg{width:12px;height:12px}
+/* Os ícones trazem o desenho fino e o de pixel dobrado (icones.js). Onde aparecem pequenos (menos de 20 px), numa tela
+   de densidade comum o pixel fino teria meio ponto: ali fica o dobrado. */
+.icone-fino{display:var(--icone-fino,inline)}
+.icone-grosso{display:var(--icone-grosso,none)}
+@media (max-resolution:1.49dppx){
+  :is(.trilha .nivel,.canto,.lupa,.consultar-atrasos,.campo-pasta,.alternar-concluida,.lombada,.valor-do-atributo,.anexo-md,.opcao-do-portal,
+    .selo-do-dia,#abrir-captura,.sinal-da-captura,.mover-nota) svg,.destino-mover>svg{--icone-fino:none;--icone-grosso:inline}
+}
 .chamada{display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:16px}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(38px,5.5vw,84px);line-height:1;letter-spacing:-.065em;font-weight:680;text-wrap:balance}
@@ -145,7 +153,7 @@ h1{font-size:clamp(38px,5.5vw,84px);line-height:1;letter-spacing:-.065em;font-we
 .seta-carrossel{position:absolute;z-index:1;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:0;background:#171319cb;color:#fff4eb}
 .seta-carrossel[data-passo="-1"]{left:clamp(8px,1.5vw,20px)}
 .seta-carrossel[data-passo="1"]{right:clamp(8px,1.5vw,20px)}
-.seta-carrossel span{width:10px;height:14px;background:currentColor;clip-path:polygon(0 0,40% 0,40% 14%,60% 14%,60% 28%,80% 28%,80% 42%,100% 42%,100% 58%,80% 58%,80% 72%,60% 72%,60% 86%,40% 86%,40% 100%,0 100%,0 86%,20% 86%,20% 72%,40% 72%,40% 58%,60% 58%,60% 42%,40% 42%,40% 28%,20% 28%,20% 14%,0 14%)}
+.seta-carrossel span{width:10px;height:14px;background:currentColor;clip-path:polygon(0% 0%,40% 0%,40% 7.14%,50% 7.14%,50% 14.29%,60% 14.29%,60% 21.43%,70% 21.43%,70% 28.57%,80% 28.57%,80% 35.71%,90% 35.71%,90% 42.86%,100% 42.86%,100% 57.14%,90% 57.14%,90% 64.29%,80% 64.29%,80% 71.43%,70% 71.43%,70% 78.57%,60% 78.57%,60% 85.71%,50% 85.71%,50% 92.86%,40% 92.86%,40% 100%,0% 100%,0% 92.86%,10% 92.86%,10% 85.71%,20% 85.71%,20% 78.57%,30% 78.57%,30% 71.43%,40% 71.43%,40% 64.29%,50% 64.29%,50% 57.14%,60% 57.14%,60% 42.86%,50% 42.86%,50% 35.71%,40% 35.71%,40% 28.57%,30% 28.57%,30% 21.43%,20% 21.43%,20% 14.29%,10% 14.29%,10% 7.14%,0% 7.14%)}
 .seta-carrossel[data-passo="-1"] span{transform:scaleX(-1)}
 .controle .ponto{width:24px;height:36px;position:relative}
 .ponto::after{content:'';display:block;width:6px;height:6px;margin:auto;border-radius:0;background:#a99da7}
@@ -633,7 +641,7 @@ body[data-capas-animadas]:not(:has(dialog[open])) .movimento-em-pixels{animation
 
 
 /* A folha: o painel lateral da nota. Espiar divide a tela com a lista; a mesa toma a tela, com a lista num trilho. */
-:root{--largura-da-folha:clamp(380px,42vw,640px);--seta-pixel:polygon(0 0,34% 0,34% 20%,67% 20%,67% 40%,100% 40%,100% 60%,67% 60%,67% 80%,34% 80%,34% 100%,0 100%)}
+:root{--largura-da-folha:clamp(380px,42vw,640px);--seta-pixel:polygon(0% 0%,16.67% 0%,16.67% 10%,33.33% 10%,33.33% 20%,66.67% 20%,66.67% 30%,83.33% 30%,83.33% 40%,100% 40%,100% 60%,83.33% 60%,83.33% 70%,66.67% 70%,66.67% 80%,33.33% 80%,33.33% 90%,16.67% 90%,16.67% 100%,0% 100%)}
 #folha{position:fixed;z-index:4;top:var(--altura-do-topo,74px);right:0;bottom:0;width:var(--largura-da-folha);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'lombadas corpo';color:var(--texto);background:#1e1a22;border-left:2px solid #4a4450;box-shadow:-4px 0 0 #00000052;outline:0}
 #folha[hidden],#trilho-da-folha[hidden]{display:none}
 #folha[data-modo=mesa]{width:100%;grid-template-columns:clamp(220px,22vw,300px) auto minmax(0,1fr);grid-template-areas:'trilho lombadas corpo';border-left:0;box-shadow:none}
@@ -862,7 +870,7 @@ button.anexo-md:hover{border-color:var(--acento);filter:none}
 }
 
 /* O Bilhete: a tarefa desdobra embaixo da própria linha, com quando, etapa, vizinhas e a folha. */
-.abrir-tarefa .dobra{flex:none;width:8px;height:6px;margin-left:auto;background:var(--mudo);clip-path:polygon(0 0,100% 0,100% 34%,75% 34%,75% 67%,50% 67%,50% 100%,50% 100%,25% 67%,25% 34%,0 34%)}
+.abrir-tarefa .dobra{flex:none;width:8px;height:6px;margin-left:auto;background:var(--mudo);clip-path:polygon(0% 0%,100% 0%,100% 16.67%,87.5% 16.67%,87.5% 33.33%,75% 33.33%,75% 66.67%,62.5% 66.67%,62.5% 100%,37.5% 100%,37.5% 66.67%,25% 66.67%,25% 33.33%,12.5% 33.33%,12.5% 16.67%,0% 16.67%)}
 .abrir-tarefa[aria-expanded=true] .dobra{background:var(--acento);transform:rotate(180deg)}
 .abrir-tarefa[aria-expanded=true]{color:var(--acento)}
 .bilhete{margin:0 0 10px 25px;padding:10px 12px 12px;border:2px solid var(--acento);background:color-mix(in srgb,var(--acento) 7%,#1a161e);box-shadow:4px 4px 0 #00000059}
@@ -16672,14 +16680,186 @@ const desenhosDoMenu = {
     '#        #','##      ##',' ##    ## ','  ######  '
   ]
 };
+// Os mesmos ícones com o dobro de pixels (20 × 18): o traço tem a espessura de sempre, e as diagonais, as curvas e os
+// detalhes de 1 pixel ficam mais definidos.
+const desenhosFinosDoMenu = {
+  inicio: [
+    '         ##         ','        ####        ','       ##  ##       ','      ##    ##      ','     ##      ##     ','    ##        ##    ',
+    '   ##          ##   ','  ##            ##  ',' ##              ## ','## ##          ## ##','   ##          ##   ','   ##  ######  ##   ',
+    '   ##  ##  ##  ##   ','   ##  ##  ##  ##   ','   ##  ##  ##  ##   ','   ##  ##  ##  ##   ','   ##  ##  ##  ##   ','   ######  ######   '
+  ],
+  tarefas: [
+    '    ##              ','#  ##   ############','####    ############',' ##                 ','                    ','                    ',
+    '    ##              ','#  ##   ##########  ','####    ##########  ',' ##                 ','                    ','                    ',
+    '                    ','####                ','#  #    ############','#  #    ############','####                ','                    '
+  ],
+  colunas: [
+    '####################','####################','##    ##    ##    ##','## ## ## ## ## ## ##','## ## ## ## ## ## ##','##    ##    ##    ##',
+    '## ## ## ## ##    ##','## ## ## ## ##    ##','##    ##    ##    ##','## ## ##    ##    ##','## ## ##    ##    ##','##    ##    ##    ##',
+    '##    ##    ##    ##','####################','####################','                    ','                    ','                    '
+  ],
+  novidades: [
+    '################    ','################    ','##            ##    ','## ########## ######','## ########## ######','##            ##  ##',
+    '## #### ##### ##  ##','## ####       ##  ##','## #### ##### ##  ##','## ####       ##  ##','## #### ##### ##  ##','##            ##  ##',
+    '## ########## ##  ##','##            ##  ##','## ########## ##  ##','##            ##  ##','####################',' ################## '
+  ],
+  mover: [
+    '                    ','                    ','########            ','########            ','##    ##       #    ','##    ##       ##   ',
+    '##    ##       ###  ','##    ##       #### ','##    ##############','##    ##############','##    ##       #### ','##    ##       ###  ',
+    '##    ##       ##   ','##    ##       #    ','########            ','########            ','                    ','                    '
+  ],
+  projetos: [
+    ' #######            ','#########           ','##     ###########  ','##      ########### ','##               ###','##                ##',
+    '####################','####################','##                ##','##                ##','##                ##','##                ##',
+    '##                ##','##                ##','##                ##','##                ##',' ################## ','  ################  '
+  ],
+  areas: [
+    '       ######       ','       ######       ','       ##  ##       ','       ######       ','       ######       ','         ##         ',
+    '         ##         ','  ################  ','  ################  ','  ##            ##  ','  ##            ##  ','######        ######',
+    '######        ######','##  ##        ##  ##','######        ######','######        ######','                    ','                    '
+  ],
+  resources: [
+    '######        ######','######        ######','##  ##        ##  ##','##  ## ###### ##  ##','###### ###### ##  ##','##  ## ##  ## ######',
+    '##  ## ##  ## ##  ##','##  ## ##  ## ##  ##','##  ## ###### ##  ##','##  ## ##  ## ##  ##','##  ## ##  ## ######','###### ##  ## ##  ##',
+    '##  ## ##  ## ##  ##','###### ###### ######','###### ###### ######','                    ','                    ','                    '
+  ],
+  archive: [
+    '####################','####################','##                ##','##                ##','####################','####################',
+    '  ##            ##  ','  ##   ######   ##  ','  ##   ##  ##   ##  ','  ##   ######   ##  ','  ##            ##  ','  ##            ##  ',
+    '  ##            ##  ','  ################  ','  ################  ','                    ','                    ','                    '
+  ],
+  notas: [
+    '  ##########        ','  ##      ###       ','  ##      ####      ','  ##      ## ##     ','  ##      ##  ##    ','  ##      ##   ##   ',
+    '  ##      ########  ','  ##            ##  ','  ## ########## ##  ','  ##            ##  ','  ## ########## ##  ','  ##            ##  ',
+    '  ## ########   ##  ','  ##            ##  ','  ################  ','  ################  ','                    ','                    '
+  ],
+  diaria: [
+    '    ##        ##    ','####################','####################','##                ##','####################','####################',
+    '##                ##','## ## ## ## ## ## ##','## ## ## ## ## ## ##','##                ##','## ## ## ## ## ## ##','## ## ## ## ## ## ##',
+    '##                ##','## ## ## ## ##    ##','## ## ## ## ##    ##','##                ##','####################','####################'
+  ],
+  vault: [
+    ' ######             ','##    ##            ','##     ########     ','##            ##    ','##            ##    ','##    ##############',
+    '##   ##           ##','##   ##          ## ','##  ##           ## ','##  ##          ##  ','## ##           ##  ','## ##          ##   ',
+    '####           ##   ','####          ##    ','################    ','                    ','                    ','                    '
+  ],
+  ajuda: [
+    '  ################  ',' ################## ','##      ####      ##','##     ##  ##     ##','##         ##     ##','##        ##      ##',
+    '##       ##       ##','##       ##       ##','##                ##','##       ##       ##','##       ##       ##',' ################## ',
+    '  ################  ','  ####              ','  ##                ','                    ','                    ','                    '
+  ],
+  configuracoes: [
+    '   ##         ##    ','   ##         ##    ','   ##       ######  ','   ##       ##  ##  ',' ######     ######  ',' ##  ##       ##    ',
+    ' ######       ##    ','   ##         ##    ','   ##         ##    ','   ##         ##    ','   ##         ##    ','   ##         ##    ',
+    '   ##         ##    ','   ##         ##    ','   ##         ##    ','   ##         ##    ','                    ','                    '
+  ],
+  tema: [
+    '        ####        ','      ########      ','    ####  ######    ','   ###    #######   ','   ##     #######   ','  ##      ########  ',
+    '  ##      ########  ',' ##       ######### ',' ##       ######### ',' ##       ######### ',' ##       ######### ','  ##      ########  ',
+    '  ##      ########  ','   ##     #######   ','   ###    #######   ','    ####  ######    ','      ########      ','        ####        '
+  ],
+  mesa: [
+    '######        ######','######        ######','##                ##','##                ##','##                ##','##                ##',
+    '                    ','                    ','                    ','                    ','                    ','                    ',
+    '##                ##','##                ##','##                ##','##                ##','######        ######','######        ######'
+  ],
+  espiar: [
+    '    ##        ##    ','    ##        ##    ','    ##        ##    ','    ##        ##    ','######        ######','######        ######',
+    '                    ','                    ','                    ','                    ','                    ','                    ',
+    '######        ######','######        ######','    ##        ##    ','    ##        ##    ','    ##        ##    ','    ##        ##    '
+  ],
+  fechar: [
+    ' ##              ## ',' ###            ### ',' ####          #### ','  ####        ####  ','   ####      ####   ','    #####  #####    ',
+    '     ##########     ','      ########      ','       ######       ','       ######       ','      ########      ','     ##########     ',
+    '    #####  #####    ','   ####      ####   ','  ####        ####  ',' ####          #### ',' ###            ### ',' ##              ## '
+  ],
+  imagem: [
+    '####################','####################','##                ##','##  ###           ##','## #####          ##','## #####          ##',
+    '##  ###      ##   ##','##          ####  ##','##         ###### ##','##     ## ##########','##    ##############','##   ###############',
+    '##  ################','## #################','####################','####################','                    ','                    '
+  ],
+  arquivo: [
+    '  ##########        ','  ##      ###       ','  ##      ####      ','  ##      ## ##     ','  ##      ##  ##    ','  ##      ##   ##   ',
+    '  ##      ########  ','  ##            ##  ','  ##  ########  ##  ','  ##  ########  ##  ','  ##            ##  ','  ##  ########  ##  ',
+    '  ##  ########  ##  ','  ##            ##  ','  ################  ','  ################  ','                    ','                    '
+  ],
+  planilha: [
+    '####################','####################','####################','####################','##    ##    ##    ##','##    ##    ##    ##',
+    '##    ##    ##    ##','####################','##    ##    ##    ##','##    ##    ##    ##','##    ##    ##    ##','####################',
+    '##    ##    ##    ##','##    ##    ##    ##','##    ##    ##    ##','####################','####################','                    '
+  ],
+  midia: [
+    '####################','####################','##                ##','##    ##          ##','##    ####        ##','##    #####       ##',
+    '##    #######     ##','##    ########    ##','##    ##########  ##','##    ##########  ##','##    ########    ##','##    #######     ##',
+    '##    #####       ##','##    ####        ##','##    ##          ##','##                ##','####################','####################'
+  ],
+  pacote: [
+    '    ############    ','   ##    ##    ##   ','  ##     ##     ##  ',' ##      ##      ## ','####################','####################',
+    '##      ####      ##','##      ####      ##','##      ####      ##','##                ##','##                ##','##                ##',
+    '##                ##','####################','####################','                    ','                    ','                    '
+  ],
+  pena: [
+    '                 ###','                ####','               #### ','              ####  ','             ####   ','            ###     ',
+    '           ####     ','          ####      ','         ####       ','        ####        ','       ####         ','      ###           ',
+    '     ####           ','    ####            ','    ###             ','  ####              ',' ###                ','##                  '
+  ],
+  disquete: [
+    '################    ','###########  ####   ','##   ######  ## ##  ','##   ######  ##  ## ','##   ######  ##   ##','##   ##########   ##',
+    '##                ##','##                ##','##                ##','##  ############  ##','##  #          #  ##','##  # ######## #  ##',
+    '##  #          #  ##','##  # ######   #  ##','##  #          #  ##','##  #          #  ##','####################','####################'
+  ],
+  cadeado: [
+    '       ######       ','      ########      ','     ##      ##     ','     ##      ##     ','     ##      ##     ','     ##      ##     ',
+    '  ################  ','  ################  ','  ##            ##  ','  ##     ##     ##  ','  ##    ####    ##  ','  ##    ####    ##  ',
+    '  ##     ##     ##  ','  ##     ##     ##  ','  ##            ##  ','  ################  ','  ################  ','                    '
+  ],
+  entrada: [
+    '        ####        ','        ####        ','        ####        ','        ####        ','     ##########     ','      ########      ',
+    '       ######       ','        ####        ','##       ##       ##','##                ##','##                ##','#######      #######',
+    '##   ###    ###   ##','##    ########    ##','##                ##','####################','####################','                    '
+  ],
+  mais: [
+    '        ####        ','        ####        ','        ####        ','        ####        ','        ####        ','        ####        ',
+    '####################','####################','####################','####################','        ####        ','        ####        ',
+    '        ####        ','        ####        ','        ####        ','        ####        ','                    ','                    '
+  ],
+  selo: [
+    '                    ','         ##         ','         ##         ','         ##         ','        ####        ','        ####        ',
+    ' ################## ','  ################  ','    ############    ','     ##########     ','      ########      ','      ########      ',
+    '      ########      ','     ##########     ','     ###    ###     ','     ##      ##     ','    #          #    ','                    '
+  ],
+  lupa: [
+    '     #####          ','   #########        ','  ####   ####       ',' ###       ###      ',' ##  ##     ##      ','### #       ###     ',
+    '##  #        ##     ','##           ##     ','##           ##     ','###         ###     ',' ##         ##      ',' ###       ###      ',
+    '  ####   ######     ','   #############    ','     #####  #####   ','             ###### ','               #####','                ####'
+  ],
+  renomear: [
+    '               ##   ','              ####  ','             ##  ## ','            ######  ','           ##  ##   ','          ##  ##    ',
+    '         ##  ##     ','        ##  ##      ','       ##  ##       ','      ##  ##        ','     ##  ##         ','    ##  ##          ',
+    '   ## ##            ','  ####              ','  ##                ','                    ','####################','####################'
+  ],
+  lixeira: [
+    '       ######       ','       ##  ##       ','####################','####################','  ##            ##  ','  ##  ##    ##  ##  ',
+    '  ##  ##    ##  ##  ','  ##  ##    ##  ##  ','  ##  ##    ##  ##  ','  ##  ##    ##  ##  ','  ##  ##    ##  ##  ','  ##  ##    ##  ##  ',
+    '  ##  ##    ##  ##  ','  ##  ##    ##  ##  ','  ##            ##  ','   ##############   ','    ############    ','                    '
+  ],
+  atrasadas: [
+    '        ####        ','      ########      ','    ####    ####    ','   ###        ###   ','   ##    ##    ##   ','  ##     ##     ##  ',
+    '  ##     ##     ##  ',' ##      ##      ## ',' ##      #####   ## ',' ##      #####   ## ',' ##              ## ','  ##            ##  ',
+    '  ##            ##  ','   ##          ##   ','   ###        ###   ','    ####    ####    ','      ########      ','        ####        '
+  ]
+};
 // Cada sequência da mesma letra numa linha vira um retângulo de um pixel de altura.
 function caminhoEmPixels(linhas, letra = '#', margem = 0) {
   const faixas = new RegExp('['+letra+']+', 'g');
   return linhas.flatMap((linha,y) => Array.from(linha.matchAll(faixas), faixa =>
     'M'+(faixa.index+margem)+' '+(y+margem)+'h'+faixa[0].length+'v1h-'+faixa[0].length+'z')).join('');
 }
+// Cada ícone leva os dois desenhos no mesmo quadro de 24 × 24: o fino e o de 10 × 9 com cada pixel dobrado. O CSS mostra
+// o dobrado só onde o ícone aparece pequeno numa tela de densidade comum, onde o pixel fino ficaria com meio ponto.
 const iconesDoMenu = Object.fromEntries(Object.entries(desenhosDoMenu).map(([id, linhas]) =>
-  [id, '<svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges"><path d="'+caminhoEmPixels(linhas,'#',1)+'"/></svg>']));
+  [id, '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path class="icone-fino" d="'+
+    caminhoEmPixels(desenhosFinosDoMenu[id],'#',2)+'"/><path class="icone-grosso" transform="scale(2)" d="'+caminhoEmPixels(linhas,'#',1)+'"/></svg>']));
 const icone = id => iconesDoMenu[id];
 
 // O topo fica fixo e sempre à vista. --altura-do-topo é a altura de agora (a folha começa embaixo dele);
@@ -18422,13 +18602,15 @@ let filaDasMarcas = Promise.resolve();
 let redesenhoDasMarcas = 0;
 let recadoSome = 0;
 
-// Caixa de 8 × 8 pixels com os cantos em degrau; o visto é desenhado da esquerda para a direita.
+// Caixa de 16 × 16 pixels com os cantos arredondados em degrau; o visto é desenhado da esquerda para a direita.
 const desenhoDaCaixa = {
-  moldura: ['.######.','#......#','#......#','#......#','#......#','#......#','#......#','.######.'],
-  visto: ['........','........','......#.','.#...##.','.##.##..','..###...','...#....','........']
+  moldura: ['..############..','.##############.','###..........###','##............##','##............##','##............##','##............##','##............##',
+    '##............##','##............##','##............##','##............##','##............##','###..........###','.##############.','..############..'],
+  visto: ['................','................','................','................','............##..','...........###..','..........###...','..##.....###....',
+    '..###...###.....','...###.###......','....#####.......','.....###........','......#.........','................','................','................']
 };
-const caixaEmPixels = '<svg class="caixa-pixel" aria-hidden="true" viewBox="0 0 8 8" shape-rendering="crispEdges">'+
-  '<rect class="miolo" x="1" y="1" width="6" height="6"/><path class="moldura" d="'+caminhoEmPixels(desenhoDaCaixa.moldura)+
+const caixaEmPixels = '<svg class="caixa-pixel" aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">'+
+  '<rect class="miolo" x="2" y="2" width="12" height="12"/><path class="moldura" d="'+caminhoEmPixels(desenhoDaCaixa.moldura)+
   '"/><path class="visto" d="'+caminhoEmPixels(desenhoDaCaixa.visto)+'"/></svg>';
 
 function feitaNaTela(item) {
@@ -20852,20 +21034,22 @@ function contasDoDia() {
 }
 
 
-// Sete estrelas, de segunda a domingo. As dos dias limpos acendem e se ligam às vizinhas acesas.
-const PONTOS_DA_CONSTELACAO = [[2,11],[10,5],[19,8],[28,2],[37,7],[46,3],[55,10]];
+// Sete estrelas, de segunda a domingo, numa grade de 116 × 28. As dos dias limpos acendem num brilho de quatro pontas e se
+// ligam às vizinhas acesas por um traço fino; hoje brilha mais fraco; as outras são um ponto.
+const PONTOS_DA_CONSTELACAO = [[4,22],[20,10],[38,16],[56,4],[74,14],[92,6],[110,20]];
 function linhaEmPixels([x0, y0], [x1, y1]) {
   const pontos = [];
   const passos = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let i = 2; i < passos - 1; i++) pontos.push([Math.round(x0 + (x1 - x0) * i / passos), Math.round(y0 + (y1 - y0) * i / passos)]);
+  for (let i = 5; i < passos - 5; i++) pontos.push([Math.round(x0 + (x1 - x0) * i / passos), Math.round(y0 + (y1 - y0) * i / passos)]);
   return pontos;
 }
+const BRILHO_DA_ESTRELA = [[[0,0],[-1,0],[1,0],[0,-1],[0,1]], [[-2,0],[2,0],[0,-2],[0,2]], [[-3,0],[3,0],[0,-3],[0,3],[-1,-1],[1,-1],[-1,1],[1,1]]];
 function constelacaoDaSemana() {
   const segunda = segundaDaSemana(hoje);
   const dias = Array.from({length:7}, (_, i) => Dominio.somarDias(segunda, i));
   const estrelas = estrelasDaSemana(dias, indice.atividades, hoje);
   const acesas = estrelas.filter(e => e.limpo).length;
-  const pixel = (x, y, classe) => '<rect class="'+classe+'" x="'+x+'" y="'+y+'" width="1" height="1"/>';
+  const pixel = (x, y, classe, opacidade = '') => '<rect class="'+classe+'" x="'+x+'" y="'+y+'" width="1" height="1"'+(opacidade && ' fill-opacity="'+opacidade+'"')+'/>';
   let desenho = '';
   for (let i = 1; i < 7; i++) {
     if (estrelas[i - 1].limpo && estrelas[i].limpo) desenho += linhaEmPixels(PONTOS_DA_CONSTELACAO[i - 1], PONTOS_DA_CONSTELACAO[i]).map(([x, y]) => pixel(x, y, 'traco')).join('');
@@ -20874,10 +21058,11 @@ function constelacaoDaSemana() {
     const [x, y] = PONTOS_DA_CONSTELACAO[i];
     const classe = estrela.limpo ? 'acesa' : estrela.data === hoje ? 'hoje' : estrela.futuro ? 'futura' : 'apagada';
     desenho += estrela.limpo || estrela.data === hoje ?
-      [[x,y-1],[x-1,y],[x,y],[x+1,y],[x,y+1]].map(([px, py]) => pixel(px, py, classe)).join('') : pixel(x, y, classe);
+      BRILHO_DA_ESTRELA.map((pontos, k) => pontos.map(([dx, dy]) => pixel(x + dx, y + dy, classe, ['', '.7', '.35'][k])).join('')).join('') :
+      pixel(x, y, classe) + pixel(x + 1, y, classe, '.5') + pixel(x, y + 1, classe, '.5');
   });
   const rotulo = 'Constelação da semana: '+quantidade(acesas, 'dia limpo', 'dias limpos')+' de 7';
-  return '<span class="constelacao" role="img" aria-label="'+rotulo+'" title="'+rotulo+'"><svg viewBox="0 0 58 14" shape-rendering="crispEdges">'+desenho+'</svg></span>';
+  return '<span class="constelacao" role="img" aria-label="'+rotulo+'" title="'+rotulo+'"><svg viewBox="0 0 116 28" shape-rendering="crispEdges">'+desenho+'</svg></span>';
 }
 
 // O que o pinguim trouxe hoje: a carta da semana (se chegou), a diária de um ano atrás e uma nota antiga.
@@ -20933,11 +21118,17 @@ function passoNaTriagem(passo) {
 }
 
 // A pilha de envelopes no canto da cena: até oito à vista; o que acabou de sair voa por cima.
+// O envelope em 20 × 14: o papel, a aba sombreada, o vinco em V, a sombra fina na base e na direita e, na carta da semana, o selo.
 function envelopeEmPixels(selo = false) {
-  const traco = [[0,0],[1,1],[2,2],[3,3],[4,4],[9,0],[8,1],[7,2],[6,3],[5,4]].map(([x,y]) => '<rect x="'+x+'" y="'+y+'" width="1" height="1"/>').join('');
-  return '<svg viewBox="0 0 10 7" shape-rendering="crispEdges" aria-hidden="true"><rect width="10" height="7" fill="#fff4d4"/>'+
-    '<rect y="6" width="10" height="1" fill="#d9c9a6"/><rect x="9" width="1" height="7" fill="#d9c9a6"/><g fill="#4a4962">'+traco+'</g>'+
-    (selo ? '<rect x="4" y="4" width="2" height="2" fill="#d8574a"/>' : '')+'</svg>';
+  let aba = '', vinco = '';
+  for (let y = 0; y < 10; y++) {
+    vinco += 'M'+y+' '+y+'h1v1h-1zM'+(19-y)+' '+y+'h1v1h-1z';
+    if (y < 9) aba += 'M'+(y+1)+' '+y+'h'+(18-2*y)+'v1h-'+(18-2*y)+'z';
+  }
+  return '<svg viewBox="0 0 20 14" shape-rendering="crispEdges" aria-hidden="true"><rect width="20" height="14" fill="#fff4d4"/>'+
+    '<path fill="#f3e6c4" d="'+aba+'"/><rect y="13" width="20" height="1" fill="#d9c9a6"/><rect x="19" width="1" height="14" fill="#d9c9a6"/>'+
+    '<path fill="#4a4962" d="'+vinco+'"/>'+
+    (selo ? '<rect x="8" y="8" width="4" height="4" fill="#d8574a"/><rect x="8" y="8" width="1" height="1" fill="#f08a7e"/><rect x="11" y="11" width="1" height="1" fill="#b8443a"/>' : '')+'</svg>';
 }
 function pilhaDeCartas(total, voando = 0, cartas = 0) {
   const vistas = Math.min(total, 8);

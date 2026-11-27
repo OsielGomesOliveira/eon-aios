@@ -27,11 +27,17 @@ function passoNaTriagem(passo) {
 }
 
 // A pilha de envelopes no canto da cena: até oito à vista; o que acabou de sair voa por cima.
+// O envelope em 20 × 14: o papel, a aba sombreada, o vinco em V, a sombra fina na base e na direita e, na carta da semana, o selo.
 function envelopeEmPixels(selo = false) {
-  const traco = [[0,0],[1,1],[2,2],[3,3],[4,4],[9,0],[8,1],[7,2],[6,3],[5,4]].map(([x,y]) => '<rect x="'+x+'" y="'+y+'" width="1" height="1"/>').join('');
-  return '<svg viewBox="0 0 10 7" shape-rendering="crispEdges" aria-hidden="true"><rect width="10" height="7" fill="#fff4d4"/>'+
-    '<rect y="6" width="10" height="1" fill="#d9c9a6"/><rect x="9" width="1" height="7" fill="#d9c9a6"/><g fill="#4a4962">'+traco+'</g>'+
-    (selo ? '<rect x="4" y="4" width="2" height="2" fill="#d8574a"/>' : '')+'</svg>';
+  let aba = '', vinco = '';
+  for (let y = 0; y < 10; y++) {
+    vinco += 'M'+y+' '+y+'h1v1h-1zM'+(19-y)+' '+y+'h1v1h-1z';
+    if (y < 9) aba += 'M'+(y+1)+' '+y+'h'+(18-2*y)+'v1h-'+(18-2*y)+'z';
+  }
+  return '<svg viewBox="0 0 20 14" shape-rendering="crispEdges" aria-hidden="true"><rect width="20" height="14" fill="#fff4d4"/>'+
+    '<path fill="#f3e6c4" d="'+aba+'"/><rect y="13" width="20" height="1" fill="#d9c9a6"/><rect x="19" width="1" height="14" fill="#d9c9a6"/>'+
+    '<path fill="#4a4962" d="'+vinco+'"/>'+
+    (selo ? '<rect x="8" y="8" width="4" height="4" fill="#d8574a"/><rect x="8" y="8" width="1" height="1" fill="#f08a7e"/><rect x="11" y="11" width="1" height="1" fill="#b8443a"/>' : '')+'</svg>';
 }
 function pilhaDeCartas(total, voando = 0, cartas = 0) {
   const vistas = Math.min(total, 8);

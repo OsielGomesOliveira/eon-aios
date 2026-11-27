@@ -123,6 +123,14 @@ body[data-capas-animadas]:not(:has(dialog[open])) :is(.destaque,.banner){backgro
 .canto{position:absolute;top:20px;left:24px;display:flex;align-items:center;gap:9px;padding:7px 10px;background:#171319df;color:#f9f0e7;border:2px solid #ffffff2f;border-radius:0;font-size:10px;line-height:1.35}
 svg{width:24px;height:24px;vertical-align:middle;flex-shrink:0}
 .canto svg{width:12px;height:12px}
+/* Os ícones trazem o desenho fino e o de pixel dobrado (icones.js). Onde aparecem pequenos (menos de 20 px), numa tela
+   de densidade comum o pixel fino teria meio ponto: ali fica o dobrado. */
+.icone-fino{display:var(--icone-fino,inline)}
+.icone-grosso{display:var(--icone-grosso,none)}
+@media (max-resolution:1.49dppx){
+  :is(.trilha .nivel,.canto,.lupa,.consultar-atrasos,.campo-pasta,.alternar-concluida,.lombada,.valor-do-atributo,.anexo-md,.opcao-do-portal,
+    .selo-do-dia,#abrir-captura,.sinal-da-captura,.mover-nota) svg,.destino-mover>svg{--icone-fino:none;--icone-grosso:inline}
+}
 .chamada{display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:16px}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(38px,5.5vw,84px);line-height:1;letter-spacing:-.065em;font-weight:680;text-wrap:balance}
@@ -137,7 +145,7 @@ h1{font-size:clamp(38px,5.5vw,84px);line-height:1;letter-spacing:-.065em;font-we
 .seta-carrossel{position:absolute;z-index:1;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:0;background:#171319cb;color:#fff4eb}
 .seta-carrossel[data-passo="-1"]{left:clamp(8px,1.5vw,20px)}
 .seta-carrossel[data-passo="1"]{right:clamp(8px,1.5vw,20px)}
-.seta-carrossel span{width:10px;height:14px;background:currentColor;clip-path:polygon(0 0,40% 0,40% 14%,60% 14%,60% 28%,80% 28%,80% 42%,100% 42%,100% 58%,80% 58%,80% 72%,60% 72%,60% 86%,40% 86%,40% 100%,0 100%,0 86%,20% 86%,20% 72%,40% 72%,40% 58%,60% 58%,60% 42%,40% 42%,40% 28%,20% 28%,20% 14%,0 14%)}
+.seta-carrossel span{width:10px;height:14px;background:currentColor;clip-path:polygon(0% 0%,40% 0%,40% 7.14%,50% 7.14%,50% 14.29%,60% 14.29%,60% 21.43%,70% 21.43%,70% 28.57%,80% 28.57%,80% 35.71%,90% 35.71%,90% 42.86%,100% 42.86%,100% 57.14%,90% 57.14%,90% 64.29%,80% 64.29%,80% 71.43%,70% 71.43%,70% 78.57%,60% 78.57%,60% 85.71%,50% 85.71%,50% 92.86%,40% 92.86%,40% 100%,0% 100%,0% 92.86%,10% 92.86%,10% 85.71%,20% 85.71%,20% 78.57%,30% 78.57%,30% 71.43%,40% 71.43%,40% 64.29%,50% 64.29%,50% 57.14%,60% 57.14%,60% 42.86%,50% 42.86%,50% 35.71%,40% 35.71%,40% 28.57%,30% 28.57%,30% 21.43%,20% 21.43%,20% 14.29%,10% 14.29%,10% 7.14%,0% 7.14%)}
 .seta-carrossel[data-passo="-1"] span{transform:scaleX(-1)}
 .controle .ponto{width:24px;height:36px;position:relative}
 .ponto::after{content:'';display:block;width:6px;height:6px;margin:auto;border-radius:0;background:#a99da7}
@@ -625,7 +633,7 @@ body[data-capas-animadas]:not(:has(dialog[open])) .movimento-em-pixels{animation
 
 
 /* A folha: o painel lateral da nota. Espiar divide a tela com a lista; a mesa toma a tela, com a lista num trilho. */
-:root{--largura-da-folha:clamp(380px,42vw,640px);--seta-pixel:polygon(0 0,34% 0,34% 20%,67% 20%,67% 40%,100% 40%,100% 60%,67% 60%,67% 80%,34% 80%,34% 100%,0 100%)}
+:root{--largura-da-folha:clamp(380px,42vw,640px);--seta-pixel:polygon(0% 0%,16.67% 0%,16.67% 10%,33.33% 10%,33.33% 20%,66.67% 20%,66.67% 30%,83.33% 30%,83.33% 40%,100% 40%,100% 60%,83.33% 60%,83.33% 70%,66.67% 70%,66.67% 80%,33.33% 80%,33.33% 90%,16.67% 90%,16.67% 100%,0% 100%)}
 #folha{position:fixed;z-index:4;top:var(--altura-do-topo,74px);right:0;bottom:0;width:var(--largura-da-folha);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'lombadas corpo';color:var(--texto);background:#1e1a22;border-left:2px solid #4a4450;box-shadow:-4px 0 0 #00000052;outline:0}
 #folha[hidden],#trilho-da-folha[hidden]{display:none}
 #folha[data-modo=mesa]{width:100%;grid-template-columns:clamp(220px,22vw,300px) auto minmax(0,1fr);grid-template-areas:'trilho lombadas corpo';border-left:0;box-shadow:none}
@@ -854,7 +862,7 @@ button.anexo-md:hover{border-color:var(--acento);filter:none}
 }
 
 /* O Bilhete: a tarefa desdobra embaixo da própria linha, com quando, etapa, vizinhas e a folha. */
-.abrir-tarefa .dobra{flex:none;width:8px;height:6px;margin-left:auto;background:var(--mudo);clip-path:polygon(0 0,100% 0,100% 34%,75% 34%,75% 67%,50% 67%,50% 100%,50% 100%,25% 67%,25% 34%,0 34%)}
+.abrir-tarefa .dobra{flex:none;width:8px;height:6px;margin-left:auto;background:var(--mudo);clip-path:polygon(0% 0%,100% 0%,100% 16.67%,87.5% 16.67%,87.5% 33.33%,75% 33.33%,75% 66.67%,62.5% 66.67%,62.5% 100%,37.5% 100%,37.5% 66.67%,25% 66.67%,25% 33.33%,12.5% 33.33%,12.5% 16.67%,0% 16.67%)}
 .abrir-tarefa[aria-expanded=true] .dobra{background:var(--acento);transform:rotate(180deg)}
 .abrir-tarefa[aria-expanded=true]{color:var(--acento)}
 .bilhete{margin:0 0 10px 25px;padding:10px 12px 12px;border:2px solid var(--acento);background:color-mix(in srgb,var(--acento) 7%,#1a161e);box-shadow:4px 4px 0 #00000059}

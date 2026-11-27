@@ -16480,11 +16480,21 @@ const CORES_DAS_NUVENS = {
 };
 const ENCOBERTO_DA_RUA = {dia:['rgba(132,142,164,.42)', 'rgba(96,104,126,.55)'], noite:['rgba(22,20,36,.3)', 'rgba(16,14,28,.42)'],
   tarde:['rgba(84,62,92,.3)', 'rgba(58,42,68,.42)']};
-// Uma nuvem arredondada em pixels da arte, com a sombra embaixo.
+// Uma nuvem em pixels da arte: três calombos redondos sobre a base de pontas arredondadas, a sombra embaixo e a
+// borda de cima pegando luz. Ocupa a mesma caixa de antes (w × 16).
 function nuvemDaRua(b, x, y, w, [cor, sombra]) {
-  b(x + 12, y, w - 30, 2, cor); b(x + 7, y + 2, w - 18, 3, cor); b(x + 3, y + 5, w - 9, 4, cor);
-  b(x, y + 9, w, 5, cor); b(x + 2, y + 14, w - 4, 2, sombra);
-  b(x + 14, y + 1, w - 36, 1, '#ffffff1a');
+  // Cada calombo é uma meia elipse: `r` de altura e `largo` de meia largura.
+  const calombo = (cx, topo, r, largo) => {
+    for (let dy = 0; dy <= r; dy++) {
+      const meia = Math.round(largo * Math.sqrt(1 - ((r - dy) / r) ** 2));
+      b(cx - meia, topo + dy, meia * 2, 1, cor);
+      if (dy === 1) b(cx - meia + 1, topo + dy, Math.max(1, meia - 1), 1, '#ffffff22');
+    }
+  };
+  calombo(x + Math.round(w * 0.55), y, 10, Math.round(w * 0.26));
+  calombo(x + Math.round(w * 0.27), y + 4, 6, Math.round(w * 0.2));
+  calombo(x + Math.round(w * 0.8), y + 5, 5, Math.round(w * 0.16));
+  b(x + 2, y + 9, w - 4, 1, cor); b(x, y + 10, w, 4, cor); b(x + 1, y + 14, w - 2, 1, sombra); b(x + 3, y + 15, w - 6, 1, sombra);
 }
 // Um raio a cada 6 a 10 segundos, só à noite e na tempestade: dois lampejos curtos. Devolve o lampejo ou null.
 function raioDaRua(cena, t) {
@@ -16516,6 +16526,11 @@ function pintarCeuDoTempo(b, cena, t) {
       const px = x + Math.round(desvio * i / comprimento);
       b(px - 2, y + i, 5, 1, '#9fc4ff44'); b(px, y + i, 1, 1, raio.forte ? '#ffffff' : '#dce8ff');
     }
+    // De vez em quando o risco se bifurca num galho fino que se apaga no caminho.
+    if (passo && acasoDaRua(raio.k * 7 + passo) < 0.45) {
+      const lado = acasoDaRua(raio.k * 11 + passo) < 0.5 ? -1 : 1, galho = 6 + Math.floor(acasoDaRua(raio.k * 5 + passo) * 8);
+      for (let i = 0; i < galho; i++) b(x + lado * Math.round(i * 0.8), y + i, 1, 1, i < galho / 2 ? '#dce8ff' : '#9fc4ff88');
+    }
     x += desvio; y += comprimento;
   }
 }
@@ -16529,15 +16544,33 @@ function pintarTempoNaFrente(b, cena, t) {
       const v = 0.09 + acasoDaRua(k + 11) * 0.05;
       const y = (acasoDaRua(k + 13) * queda + t * v) % queda - 10;
       const x = fina((acasoDaRua(k + 17) * (largura + 40) - y * 0.2 + largura + 40) % (largura + 40) - 20), Y = fina(y);
-      if (Y >= 0 && Y + comprimento <= F) { b(x, Y, 1, comprimento / 2, cor); b(x - 1, Y + comprimento / 2, 1, comprimento / 2, cor); }
-      else if (y < fundo + 3 && tempo !== 'garoa') { b(x - 3, F - 2, 1, 1, cor); b(x + 2, F - 2, 1, 1, cor); b(x - 2, F - 3, 1, 1, cor); b(x + 1, F - 3, 1, 1, cor); }
+      // A gota afina para cima e tem a ponta de baixo mais clara.
+      if (Y >= 0 && Y + comprimento <= F) {
+        b(x, Y, 1, comprimento / 2, cor); b(x - 1, Y + comprimento / 2, 1, comprimento / 2, cor);
+        b(x - 1, Y + comprimento - 1, 1, 1, hora === 'dia' ? '#ffffffcc' : '#d6e2ffaa');
+      }
+      else if (y < fundo + 3 && tempo !== 'garoa') {
+        // O respingo em coroa e, no deque, a marola que se abre para os dois lados.
+        b(x - 3, F - 2, 1, 1, cor); b(x + 2, F - 2, 1, 1, cor); b(x - 2, F - 3, 1, 1, cor); b(x + 1, F - 3, 1, 1, cor);
+        b(x - 1, F - 4, 1, 1, cor); b(x, F - 4, 1, 1, cor);
+        b(x - 5, F + 3, 3, 1, cor); b(x + 3, F + 3, 3, 1, cor);
+      }
     }
   } else if (tempo === 'neve') {
+    // A neve assentada na beira do deque, em montinhos.
+    const beira = fina(CHAO_DA_RUA);
+    for (let x = 0; x < fina(largura); x += 3) b(x, beira - 1 - (acasoDaRua(x * 0.13) < 0.3 ? 1 : 0), 3, 1 + (acasoDaRua(x * 0.13) < 0.3 ? 1 : 0), '#ffffffbb');
     for (let k = 0; k < Math.round(largura * 0.14); k++) {
       const v = 0.012 + acasoDaRua(k + 11) * 0.012, queda = CHAO_DA_RUA + 6;
       const y = (acasoDaRua(k + 13) * queda + t * v) % queda;
-      const x = acasoDaRua(k + 17) * largura + Math.sin(t / 900 + k) * 2, grande = k % 3 === 0;
-      b(fina(x), fina(y), grande ? 2 : 1, grande ? 2 : 1, grande ? '#ffffffdd' : '#ffffff99');
+      const x = acasoDaRua(k + 17) * largura + Math.sin(t / 900 + k) * 2, X = fina(x), Y = fina(y);
+      if (Y < 1) continue;
+      // Os flocos grandes são estrelinhas de seis braços em miniatura; os médios, um ponto com halo; os pequenos, um ponto.
+      if (k % 3 === 0) {
+        b(X - 1, Y, 3, 1, '#ffffffdd'); b(X, Y - 1, 1, 3, '#ffffffdd');
+        b(X - 1, Y - 1, 1, 1, '#ffffff66'); b(X + 1, Y + 1, 1, 1, '#ffffff66'); b(X + 1, Y - 1, 1, 1, '#ffffff66'); b(X - 1, Y + 1, 1, 1, '#ffffff66');
+      } else if (k % 3 === 1) { b(X, Y, 2, 2, '#ffffffbb'); b(X - 1, Y, 1, 2, '#ffffff33'); b(X + 2, Y, 1, 2, '#ffffff33'); }
+      else b(X, Y, 1, 1, '#ffffff99');
     }
   } else if (tempo === 'nevoa') {
     const cor = hora === 'dia' ? '#f2f0f61f' : '#cfc9e01a';
@@ -16613,6 +16646,10 @@ function pintarFogosDaRua(b, cena, t) {
         ponto(f.x1 + cx * (alcance - atras), f.y1 + cy * (alcance - atras) + queda, tom);
       }
       if (p % 2 === 0 && e < 0.7) ponto(f.x1 + cx * alcance * 0.55, f.y1 + cy * alcance * 0.55 + queda * 0.8, f.dentro + alfa);
+      // Na queda, uma em cada três faíscas solta uma garoa de purpurina que cintila e escorre para baixo.
+      if (p % 3 === 0 && e > 0.3 && e < 0.85) for (let g = 1; g <= 3; g++) {
+        if ((p + g + Math.floor(t / 70)) % 2) ponto(f.x1 + cx * alcance, f.y1 + cy * alcance + queda + g * 1.5, f.cor + ['', 'aa', '66', '33'][g]);
+      }
     }
   }
 }

@@ -927,6 +927,9 @@ dialog,#dock,#consulta-calendario,#consulta-clima{border:2px solid transparent;b
    quebram a linha entre si; o texto de verdade fica escondido ao lado para leitor de tela e busca. */
 .letreiro{--px:2;display:inline-flex;flex-wrap:wrap;align-items:flex-end;column-gap:calc(var(--px)*4px);row-gap:calc(var(--px)*2px);max-width:100%;vertical-align:bottom;letter-spacing:0}
 span.letreiro>svg{display:block;flex:none;width:calc(var(--colunas)*var(--px)*1px);height:calc(var(--linhas)*var(--px)*1px)}
+/* A letra fina (o dobro de pixels) em tela de alta densidade; em tela comum, a de sempre, de pixel inteiro. */
+.letra-grossa{display:none}
+@media (max-resolution:1.49dppx){.letra-fina{display:none}.letra-grossa{display:inline}}
 .texto-do-letreiro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .marca .letreiro{--px:3}
 .mostruario h1 .letreiro{--px:8}
@@ -12187,18 +12190,42 @@ function letraEmPixels(letra) {
   return montada;
 }
 
+// A letra fina: a mesma letra com o dobro de pixels (24 linhas), ampliada por Scale2x só para encher: o pixel
+// cheio vira 2 × 2 inteiro (os cantos retos do D, do E e do L continuam retos) e o vazio no canto de uma curva ou
+// diagonal ganha meio pixel. O traço fica com a mesma espessura.
+const letrasFinas = new Map();
+function letraFinaEmPixels(letra) {
+  if (letrasFinas.has(letra)) return letrasFinas.get(letra);
+  const m = letraEmPixels(letra), h = m.length, w = m[0].length;
+  const em = (x, y) => y >= 0 && y < h && x >= 0 && x < w && m[y][x] === '#';
+  const fina = Array.from({length:h * 2}, () => Array(w * 2).fill(' '));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const P = em(x, y), A = em(x, y - 1), B = em(x + 1, y), C = em(x - 1, y), D = em(x, y + 1);
+    const cantos = [P, P, P, P];
+    if (P) { cantos.forEach((_, k) => { fina[2 * y + (k >> 1)][2 * x + (k & 1)] = '#'; }); continue; }
+    if (C === A && C !== D && A !== B) cantos[0] = A;
+    if (A === B && A !== C && B !== D) cantos[1] = B;
+    if (D === C && D !== B && C !== A) cantos[2] = C;
+    if (B === D && B !== A && D !== C) cantos[3] = D;
+    cantos.forEach((cheio, k) => { if (cheio) fina[2 * y + (k >> 1)][2 * x + (k & 1)] = '#'; });
+  }
+  const montada = fina.map(linha => linha.join(''));
+  letrasFinas.set(letra, montada);
+  return montada;
+}
+
 // Uma palavra vira faixas de pixels; o recorte é o mesmo para todas as palavras do letreiro,
-// para que fiquem na mesma linha de base.
-function palavraEmPixels(palavra, topo, fundo) {
+// para que fiquem na mesma linha de base. `escala` 2 usa a letra fina (o recorte e o espaço dobram).
+function palavraEmPixels(palavra, topo, fundo, escala = 1) {
   let x = 0;
   const faixas = [];
   for (const letra of palavra) {
-    const linhas = letraEmPixels(letra);
-    for (let y = topo; y <= fundo; y++) for (const faixa of linhas[y].matchAll(/#+/g))
-      faixas.push('M'+(x+faixa.index)+' '+(y-topo)+'h'+faixa[0].length+'v1h-'+faixa[0].length+'z');
-    x += linhas[0].length + 1;
+    const linhas = escala === 2 ? letraFinaEmPixels(letra) : letraEmPixels(letra);
+    for (let y = topo * escala; y < (fundo + 1) * escala; y++) for (const faixa of linhas[y].matchAll(/#+/g))
+      faixas.push('M'+(x+faixa.index)+' '+(y-topo*escala)+'h'+faixa[0].length+'v1h-'+faixa[0].length+'z');
+    x += linhas[0].length + escala;
   }
-  return {largura:Math.max(x - 1, 1), caminho:faixas.join('')};
+  return {largura:Math.max(x - escala, 1), caminho:faixas.join('')};
 }
 
 // O recorte vertical do letreiro: só as linhas que alguma letra usa (acento em cima, descendente embaixo).
@@ -12215,15 +12242,17 @@ function escaparLetreiro(texto) {
 }
 
 // O letreiro: o texto escondido e uma imagem por palavra, para quebrar a linha entre as palavras.
-// A medida vem de --px (pixels da tela por pixel da letra), sempre inteira.
+// A medida vem de --px (pixels da tela por pixel da letra), sempre inteira. Cada palavra leva a letra fina e a de
+// sempre (com o pixel dobrado), no mesmo quadro; o CSS mostra a de sempre só em tela de densidade comum.
 function letreiro(texto, classe = '') {
   const limpo = String(texto ?? '').trim();
   const {topo, fundo} = recorteDoLetreiro(limpo);
   const altura = fundo - topo + 1;
   const palavras = limpo.split(/\s+/).filter(Boolean).map(palavra => {
     const {largura, caminho} = palavraEmPixels(palavra, topo, fundo);
-    return '<svg aria-hidden="true" focusable="false" viewBox="0 0 '+largura+' '+altura+'" style="--colunas:'+largura+';--linhas:'+altura+
-      '" fill="currentColor" shape-rendering="crispEdges"><path d="'+caminho+'"/></svg>';
+    const fina = palavraEmPixels(palavra, topo, fundo, 2);
+    return '<svg aria-hidden="true" focusable="false" viewBox="0 0 '+fina.largura+' '+(2*altura)+'" style="--colunas:'+largura+';--linhas:'+altura+
+      '" fill="currentColor" shape-rendering="crispEdges"><path class="letra-fina" d="'+fina.caminho+'"/><path class="letra-grossa" transform="scale(2)" d="'+caminho+'"/></svg>';
   });
   return '<span class="letreiro'+(classe ? ' '+classe : '')+'"><span class="texto-do-letreiro">'+escaparLetreiro(limpo)+'</span>'+palavras.join('')+'</span>';
 }

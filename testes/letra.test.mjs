@@ -32,6 +32,22 @@ test('o letreiro guarda o texto escapado e desenha uma imagem por palavra', () =
   const html = rodar('letreiro')('Notas & <ideias>', 'titulo');
   assert.match(html, /^<span class="letreiro titulo"><span class="texto-do-letreiro">Notas &amp; &lt;ideias&gt;<\/span>/);
   assert.equal(html.match(/<svg /g).length, 3);
-  assert.match(html, /viewBox="0 0 26 7"/);
+  // O quadro é o da letra fina (o dobro), e o tamanho na tela segue as medidas de sempre.
+  assert.match(html, /viewBox="0 0 52 14" style="--colunas:26;--linhas:7"/);
+  assert.match(html, /class="letra-fina"/);
+  assert.match(html, /class="letra-grossa" transform="scale\(2\)"/);
   assert.match(html, /aria-hidden="true"/);
+});
+
+test('a letra fina tem o dobro de linhas e colunas, o mesmo traço e as curvas arredondadas', () => {
+  const fina = c => [...rodar('letraFinaEmPixels')(c)];
+  for (const c of 'AÁçg08O') {
+    const grossa = letra(c), dobro = fina(c);
+    assert.equal(dobro.length, 24, c);
+    assert.ok(dobro.every(l => l.length === grossa[0].length * 2), c);
+  }
+  // O canto do O deixa de ser um degrau de pixel inteiro: a linha de cima do arco já tem o miolo maior.
+  const o = fina('O');
+  assert.equal(o[6], '  ######  ');
+  assert.equal(o[7], ' ######## ');
 });

@@ -919,6 +919,9 @@ dialog,#dock,#consulta-calendario,#consulta-clima{border:2px solid transparent;b
    quebram a linha entre si; o texto de verdade fica escondido ao lado para leitor de tela e busca. */
 .letreiro{--px:2;display:inline-flex;flex-wrap:wrap;align-items:flex-end;column-gap:calc(var(--px)*4px);row-gap:calc(var(--px)*2px);max-width:100%;vertical-align:bottom;letter-spacing:0}
 span.letreiro>svg{display:block;flex:none;width:calc(var(--colunas)*var(--px)*1px);height:calc(var(--linhas)*var(--px)*1px)}
+/* A letra fina (o dobro de pixels) em tela de alta densidade; em tela comum, a de sempre, de pixel inteiro. */
+.letra-grossa{display:none}
+@media (max-resolution:1.49dppx){.letra-fina{display:none}.letra-grossa{display:inline}}
 .texto-do-letreiro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .marca .letreiro{--px:3}
 .mostruario h1 .letreiro{--px:8}

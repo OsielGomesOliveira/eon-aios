@@ -85,15 +85,19 @@ function montarRua() {
   const {escala, largura, posicoes} = medidasDaRua(larguraNaTela, construcoes.map(c => c.largura));
   const cena = secao.querySelector('.cena-da-rua');
   const canvas = cena.querySelector('.arte-da-rua');
-  canvas.width = largura;
-  canvas.height = ALTURA_DA_RUA;
+  // A arte tem FINO_DA_RUA pixels por unidade da rua; a cena ocupa na tela o mesmo de sempre (a escala por unidade).
+  canvas.width = largura * FINO_DA_RUA;
+  canvas.height = ALTURA_DA_RUA * FINO_DA_RUA;
   cena.style.setProperty('--s', escala);
   cena.style.width = largura * escala + 'px';
   cena.style.height = ALTURA_DA_RUA * escala + 'px';
+  // Numa tela estreita de densidade comum o pixel da arte fica menor que um ponto da tela: aí a redução é suave,
+  // para os traços finos não sumirem.
+  canvas.style.imageRendering = escala * devicePixelRatio >= FINO_DA_RUA ? '' : 'auto';
   // As quatro camadas da cidade (o fundo e as construções, apagados e acesos), pintadas uma vez por tamanho e hora.
   const hora = horaDaCidade(), nucleo = nucleoDaRua(largura);
   const alertas = alertasDaRua(construcoes), emAlerta = alertas.map(a => a.id);
-  const camada = () => { const c = document.createElement('canvas'); c.width = largura; c.height = ALTURA_DA_RUA; return c; };
+  const camada = () => { const c = document.createElement('canvas'); c.width = largura * FINO_DA_RUA; c.height = ALTURA_DA_RUA * FINO_DA_RUA; return c; };
   const camadas = {fundoApagado:camada(), fundoAceso:camada(), construcoesApagadas:camada(), construcoesAcesas:camada()};
   for (const aceso of [false, true]) {
     pintarFundoDaRua((aceso ? camadas.fundoAceso : camadas.fundoApagado).getContext('2d'), aceso,

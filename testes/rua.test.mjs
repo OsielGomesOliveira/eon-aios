@@ -7,9 +7,9 @@ import { createContext, runInContext } from 'node:vm';
 // e como a abertura do dia leva cada lugar até a sua construção.
 const ctx = createContext({});
 runInContext(readFileSync(new URL('../src/rua.js', import.meta.url), 'utf8'), ctx);
-const { construcoesDaRua, medidasDaRua, pintarRua, escalaDoPinguimNaRua, ALTURA_DA_RUA, CHAO_DA_RUA, CONSTRUCOES_DA_RUA, HORAS_DA_RUA,
+const { construcoesDaRua, medidasDaRua, pintarRua, escalaDoPinguimNaRua, ALTURA_DA_RUA, CHAO_DA_RUA, FINO_DA_RUA, CONSTRUCOES_DA_RUA, HORAS_DA_RUA,
   nucleoDaRua, voosDaAbertura, lugarNaAbertura, pintarQuadroDaRua, TEMPOS_DA_ABERTURA, alertasDaRua, raioDaRua, foguetesDaRua, FOGOS_DA_RUA } = runInContext(
-  '({construcoesDaRua, medidasDaRua, pintarRua, escalaDoPinguimNaRua, ALTURA_DA_RUA, CHAO_DA_RUA, CONSTRUCOES_DA_RUA, HORAS_DA_RUA, nucleoDaRua, voosDaAbertura, lugarNaAbertura, pintarQuadroDaRua, TEMPOS_DA_ABERTURA, alertasDaRua, raioDaRua, foguetesDaRua, FOGOS_DA_RUA})', ctx);
+  '({construcoesDaRua, medidasDaRua, pintarRua, escalaDoPinguimNaRua, ALTURA_DA_RUA, CHAO_DA_RUA, FINO_DA_RUA, CONSTRUCOES_DA_RUA, HORAS_DA_RUA, nucleoDaRua, voosDaAbertura, lugarNaAbertura, pintarQuadroDaRua, TEMPOS_DA_ABERTURA, alertasDaRua, raioDaRua, foguetesDaRua, FOGOS_DA_RUA})', ctx);
 const copia = valor => JSON.parse(JSON.stringify(valor));
 const dados = {
   entrada:{total:3, cartas:1}, projetos:{total:4, ativos:2, atrasados:1}, areas:{pastas:0, notas:5},
@@ -57,10 +57,15 @@ test('a escala é inteira e as construções se espalham pela largura sem se toc
   assert.equal(medidasDaRua(1180, larguras).escala, 3);
 });
 
-// Um contexto de mentira que anota cada retângulo fora da grade.
+// Um contexto de mentira que anota cada retângulo fora da grade (a pintura é em pixels da arte, FINO_DA_RUA por unidade
+// da rua) e cada retângulo com medida quebrada, que borraria o pixel.
+const ALTURA_DA_ARTE = ALTURA_DA_RUA * FINO_DA_RUA;
 function grade(largura, fora) {
+  const L = largura * FINO_DA_RUA;
   return {set fillStyle(_) {}, save() {}, restore() {}, translate() {}, drawImage() {},
-    fillRect(x, y, w, h) { if (x < -8 || y < 0 || x + w > largura + 30 || y + h > ALTURA_DA_RUA) fora.push([x, y, w, h]); }};
+    fillRect(x, y, w, h) {
+      if (x < -16 || y < 0 || x + w > L + 60 || y + h > ALTURA_DA_ARTE || ![x, y, w, h].every(Number.isInteger)) fora.push([x, y, w, h]);
+    }};
 }
 const sorteador = () => { let semente = 1; return (min, max) => min + (semente = (semente * 16807) % 2147483647) % (max - min + 1); };
 
@@ -104,7 +109,7 @@ test('cada quadro da abertura e da cidade acesa cabe na grade', () => {
   const fora = [];
   for (let t = 0; t < cena.fim + 10000; t += 37) pintarQuadroDaRua(grade(largura, fora), cena, t, {destaque:'projetos', alerta:true, avanco:t / 900});
   // O trem e os carros entram e saem pelas bordas; na altura, tudo fica dentro do céu e do deque.
-  assert.deepEqual(fora.filter(([, y, , h]) => y < 0 || y + h > ALTURA_DA_RUA), []);
+  assert.deepEqual(fora.filter(([x, y, w, h]) => y < 0 || y + h > ALTURA_DA_ARTE || ![x, y, w, h].every(Number.isInteger)), []);
 });
 
 test('o tempo da previsão cabe na grade, e o raio só cai à noite, na tempestade', () => {
@@ -115,7 +120,7 @@ test('o tempo da previsão cabe na grade, e o raio só cai à noite, na tempesta
   for (const tempo of ['limpo', 'parcial', 'nublado', 'nevoa', 'garoa', 'chuva', 'neve', 'trovoada']) for (const hora of ['dia', 'noite']) {
     const fora = [];
     for (let t = base.fim; t < base.fim + 9000; t += 113) pintarQuadroDaRua(grade(largura, fora), {...base, hora, tempo}, t);
-    assert.deepEqual(fora.filter(([, y, , h]) => y < 0 || y + h > ALTURA_DA_RUA), [], tempo + ' de ' + hora);
+    assert.deepEqual(fora.filter(([x, y, w, h]) => y < 0 || y + h > ALTURA_DA_ARTE || ![x, y, w, h].every(Number.isInteger)), [], tempo + ' de ' + hora);
   }
   const raios = (hora, tempo) => Array.from({length:4000}, (_, i) => raioDaRua({hora, tempo}, i * 10)).filter(Boolean).length;
   assert.ok(raios('noite', 'trovoada') > 0, 'à noite a tempestade tem raio');
@@ -137,7 +142,7 @@ test('no dia limpo o farol solta o show de fogos, e à noite segue soltando enqu
   assert.equal(vistos({...base, hora:'noite', diaLimpo:false}, base.fim, base.fim + 60000), 0, 'sem o dia limpo, nada');
   const fora = [];
   for (let t = show.show; t < show.show + 9000; t += 23) pintarQuadroDaRua(grade(largura, fora), {...show, hora:'noite'}, t);
-  assert.deepEqual(fora.filter(([, y, , h]) => y < 0 || y + h > ALTURA_DA_RUA), []);
+  assert.deepEqual(fora.filter(([x, y, w, h]) => y < 0 || y + h > ALTURA_DA_ARTE || ![x, y, w, h].every(Number.isInteger)), []);
   for (const f of foguetesDaRua(show, show.show + 3000)) assert.ok(f.x1 > 0 && f.x1 < largura && f.y1 > 0, 'estoura dentro do céu');
 });
 

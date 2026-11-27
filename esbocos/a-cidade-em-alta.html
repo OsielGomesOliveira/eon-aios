@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esboço · A cidade em grade mais fina</title>
+<style>
+  :root{--texto:#f9f4ed;--mudo:#c7bcc6;--linha:#ffffff24;--acento:#ffc4ab}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--texto);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background-color:#2a1a26;background-image:linear-gradient(142deg,#3a2a40,transparent 58%,#3c1b2b)}
+  main{width:min(1260px,96%);margin:0 auto;padding:20px 0 40px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+  h1{font-size:15px;margin:0;margin-right:auto;letter-spacing:.04em}
+  h1 small{display:block;color:var(--mudo);font-weight:400;font-size:12px;letter-spacing:0}
+  button{font:inherit;color:var(--texto);background:#ffffff0d;border:2px solid var(--linha);padding:6px 10px;cursor:pointer}
+  button:hover,button:focus-visible{border-color:var(--acento);outline:0}
+  button[aria-pressed="true"]{border-color:var(--acento);color:var(--acento)}
+  .lado-a-lado{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+  figure{margin:0}
+  figcaption{color:var(--mudo);font-size:12px;margin-bottom:6px}
+  figcaption strong{color:var(--texto)}
+  canvas{display:block;image-rendering:pixelated;outline:2px solid var(--linha)}
+  .nota{color:var(--mudo);font-size:12px;margin:18px auto 0;max-width:80ch}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A cidade em grade mais fina<small>Esboço para aprovar. Nada disto está no app ainda.</small></h1>
+    <button type="button" id="versao">Proposta: 2×</button>
+    <button type="button" id="hora">Hora: noite</button>
+    <button type="button" id="cartas" aria-pressed="true">Com cartas</button>
+    <button type="button" id="acesa" aria-pressed="true">Acesa</button>
+  </header>
+  <div class="lado-a-lado">
+    <figure><figcaption><strong>Hoje</strong> · grade de 212 de altura, cada pixel vira 3 × 3 na tela</figcaption><canvas id="hoje"></canvas></figure>
+    <figure><figcaption id="legenda-nova"></figcaption><canvas id="nova"></canvas></figure>
+  </div>
+  <p class="nota">As duas cenas têm o mesmo tamanho na tela (600 × 636). A proposta 2× tem o dobro de pixels de hoje em cada
+    direção, e a cena continua exatamente do tamanho de hoje em qualquer largura de tela: só o pixel da arte encolhe
+    (em telas de alta densidade, cada pixel da arte vira um quadrado exato de 3 × 3 pontos da tela). O botão Proposta
+    alterna com o esboço anterior, de 1,5×. Aqui só a Entrada (o correio dos drones) e o fundo foram redesenhados; o
+    núcleo, o farol e as outras construções ficam para depois da aprovação.</p>
+</main>
+<script>
+// ---- Comum ----
+function sorteio(semente) {
+  let estado = semente;
+  return (min, max) => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let n = Math.imul(estado ^ estado >>> 15, estado | 1);
+    n ^= n + Math.imul(n ^ n >>> 7, n | 61);
+    return min + Math.floor(((n ^ n >>> 14) >>> 0) / 4294967296 * (max - min + 1));
+  };
+}
+const pincel = ctx => (x, y, w, h, cor) => { if (w > 0 && h > 0) { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), w, h); } };
+const N = {ciano:'#5ff4ff', ciano2:'#2b9fc4', magenta:'#ff5fa8', ambar:'#f2c37f', vermelho:'#ff4d5e', gelo:'#9fdcff', verde:'#7fe0a0', creme:'#fff4d4'};
+const HORAS = {
+  noite:{ceu:['#120f22', '#16122a', '#1b1631', '#211a39', '#2a1f44', '#36254c'], estrelas:1, astro:'lua',
+    longe:'#1a162d', longeLado:'#221d38', longeLuz:['#3f7f9a', '#8a3a72', '#8a6a4a', '#3f7f9a'], longeApagada:'#1f1a33',
+    meio:'#221c37', meioTopo:'#2e2747', meioLuz:'#9a7a4e', meioApagada:'#28223e', trilho:'#2e2747', pilar:'#1e1932',
+    deque:'#17151f', dequeLinha:'#2a2938', aco:['#151222', '#1f1b31', '#2b2540', '#3a3354', '#4a4962', '#5a5974'], vidro:'#1c1930', apagado:'#2c2742'},
+  aurora:{ceu:['#23244a', '#33355f', '#4f4a7a', '#7f6390', '#c48a98', '#efb79f'], estrelas:0.4, astro:'sol-nascendo',
+    longe:'#3d3a64', longeLado:'#484470', longeLuz:['#ffd0a8', '#c9a6d6', '#ffd0a8', '#9fc4e0'], longeApagada:'#39365e',
+    meio:'#2f2d54', meioTopo:'#3b3862', meioLuz:'#ffcf9a', meioApagada:'#34325a', trilho:'#3b3862', pilar:'#2a284c',
+    deque:'#1b1b2c', dequeLinha:'#2e2d44', aco:['#18182e', '#22223e', '#2e2e50', '#3c3b62', '#504f78', '#66658d'], vidro:'#23223f', apagado:'#323156'},
+  dia:{ceu:['#4f8fd6', '#5b9ce0', '#69a9e6', '#7ab6ea', '#8fc4ee', '#a9d4f0'], estrelas:0, astro:'sol',
+    longe:'#86a6cc', longeLado:'#93b2d6', longeLuz:['#d6eeff', '#c4dcf4', '#e6f4ff', '#c4dcf4'], longeApagada:'#7c9bc2',
+    meio:'#6582ad', meioTopo:'#7390b9', meioLuz:'#d9eeff', meioApagada:'#5d79a3', trilho:'#4c5e7d', pilar:'#55688a',
+    deque:'#2b3246', dequeLinha:'#3b4560', aco:['#1d273c', '#2a3751', '#384865', '#485a7a', '#5e7397', '#768cb0'], vidro:'#2a4669', apagado:'#3a4a68'},
+  entardecer:{ceu:['#2b1d4a', '#45285c', '#713866', '#ab4c69', '#dc765f', '#f2a061'], estrelas:0.3, astro:'sol-poente',
+    longe:'#3a2346', longeLado:'#462b53', longeLuz:['#ffb36b', '#ff8fa8', '#ffd08a', '#ffb36b'], longeApagada:'#35203f',
+    meio:'#2c1b3b', meioTopo:'#3b254d', meioLuz:'#ffc27a', meioApagada:'#2f1d3e', trilho:'#3b254d', pilar:'#261633',
+    deque:'#1c1220', dequeLinha:'#33223a', aco:['#170e20', '#22142f', '#311e40', '#422951', '#563865', '#6a4878'], vidro:'#271830', apagado:'#382242'}
+};
+function disco(b, cx, cy, r, cor) {
+  for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); b(cx - w, cy + dy, w * 2 + 1, 1, cor(dy)); }
+}
+function desenhar(icone, b, x, y, cor) {
+  icone.forEach((linha, j) => { for (let i = 0; i < linha.length; i++) if (linha[i] === '#') b(x + i, y + j, 1, 1, cor); });
+}
+
+// ---- Hoje: cópia fiel de src/rua.js (fundo sem o núcleo, o correio e a plaqueta) ----
+const HOJE = {altura:212, chao:194, largura:200, escala:3, x:80};
+function fundoHoje(ctx, aceso, hora, sortear) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, {largura} = HOJE, CHAO = HOJE.chao, NA = h.apagado;
+  const faixas = [0, 36, 72, 108, 140, 166].map((y, i) => [y, h.ceu[i]]);
+  faixas.forEach(([y, cor], i) => {
+    b(0, y, largura, (faixas[i + 1]?.[0] ?? CHAO) - y, cor);
+    if (i) for (let px = y % 2; px < largura; px += 2) b(px, y, 1, 1, faixas[i - 1][1]);
+  });
+  for (let i = 0; i < Math.round(largura / 7 * h.estrelas); i++) {
+    const x = sortear(0, largura - 1), y = sortear(1, h.estrelas < 1 ? 40 : 110), tom = sortear(0, 3);
+    b(x, y, 1, 1, tom ? '#fff3c499' : '#c9c5ff88');
+  }
+  if (h.astro === 'lua') {
+    const x = Math.round(largura * 0.84);
+    disco(b, x, 22, 6, () => '#fff3c4'); disco(b, x + 3, 20, 5, () => h.ceu[0]);
+    b(x - 4, 21, 1, 1, '#e8d9a8'); b(x - 3, 25, 1, 1, '#e8d9a8');
+  } else if (h.astro === 'sol') {
+    const x = Math.round(largura * 0.16);
+    disco(b, x, 24, 10, () => '#fff7d6a0'); disco(b, x, 24, 7, dy => dy > 3 ? '#ffe7a0' : '#fff3c4');
+  } else {
+    const poente = h.astro === 'sol-poente', x = Math.round(largura * (poente ? 0.76 : 0.22)), y = poente ? 108 : 98, r = poente ? 28 : 20;
+    const tons = poente ? ['#ffe08a', '#ffc46e', '#ff9f64', '#ff7a5c', '#ff5f7a'] : ['#fff0c8', '#ffdcb0', '#ffc6a0', '#ffad96', '#f49a9a'];
+    disco(b, x, y, r, dy => {
+      const faixa = Math.min(4, Math.floor((dy + r) / (2 * r + 1) * 5));
+      return dy > 2 && (dy % 5 === 0 || (dy > r / 2 && dy % 5 === 3)) ? h.ceu[4] : tons[faixa];
+    });
+  }
+  for (let x = -6; x < largura;) {
+    const w = sortear(10, 24), alto = sortear(44, 118), antena = sortear(0, 3) === 0;
+    b(x, CHAO - alto, w, alto, h.longe); b(x, CHAO - alto, 1, alto, h.longeLado);
+    if (antena) { b(x + Math.floor(w / 2), CHAO - alto - 6, 1, 6, h.longeLado); b(x + Math.floor(w / 2), CHAO - alto - 7, 1, 1, aceso ? N.vermelho : h.longeLado); }
+    for (let wy = CHAO - alto + 3; wy < CHAO - 4; wy += 4) for (let wx = x + 2; wx < x + w - 1; wx += 3) {
+      if (sortear(0, 6) < 2) b(wx, wy, 1, 2, aceso ? h.longeLuz[(wx + wy) % 4] : h.longeApagada);
+    }
+    x += w + sortear(0, 4);
+  }
+  for (let x = -8; x < largura;) {
+    const w = sortear(12, 28), alto = sortear(18, 62);
+    b(x, CHAO - alto, w, alto, h.meio); b(x, CHAO - alto, w, 1, h.meioTopo);
+    for (let wy = CHAO - alto + 3; wy < CHAO - 3; wy += 5) for (let wx = x + 2; wx < x + w - 2; wx += 4) if (!sortear(0, 3)) b(wx, wy, 2, 2, aceso ? h.meioLuz : h.meioApagada);
+    x += w + sortear(2, 10);
+  }
+  b(0, CHAO - 36, largura, 2, h.trilho); b(0, CHAO - 34, largura, 1, aceso ? '#2b9fc488' : h.pilar);
+  for (let px = 12; px < largura; px += 44) b(px, CHAO - 34, 2, 34, h.pilar);
+  b(0, CHAO, largura, HOJE.altura - CHAO, h.deque); b(0, CHAO, largura, 2, A[4]); b(0, CHAO + 2, largura, 1, aceso ? N.ciano2 : h.dequeLinha);
+  for (let x = 4; x < largura; x += 8) b(x, CHAO + 3, 1, 4, h.dequeLinha);
+  b(0, CHAO + 7, largura, 1, h.dequeLinha);
+  for (let x = 6; x < largura; x += 16) b(x, CHAO + 11, 3, 1, aceso ? '#5ff4ff66' : h.dequeLinha);
+}
+const ICONE_HOJE = ['.........', '#########', '##.....##', '#.#...#.#', '#..#.#..#', '#...#...#', '#.......#', '#########', '.........'];
+function correioHoje(ctx, hora, {total, cartas}, on) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, VIDRO = h.vidro, NA = h.apagado, x = HOJE.x, ch = HOJE.chao;
+  b(x, ch - 46, 40, 46, A[3]); b(x + 36, ch - 46, 4, 46, A[2]);
+  for (let y = ch - 40; y < ch - 22; y += 6) b(x, y, 36, 1, A[2]);
+  b(x - 2, ch - 48, 44, 2, A[4]); b(x - 2, ch - 46, 44, 1, on ? N.magenta : NA);
+  b(x + 8, ch - 52, 24, 4, A[2]); b(x + 8, ch - 52, 24, 1, on ? N.ciano : NA);
+  b(x + 8, ch - 49, 1, 1, on ? N.ambar : NA); b(x + 31, ch - 49, 1, 1, on ? N.ambar : NA);
+  if (total) { b(x + 15, ch - 55, 10, 2, A[5]); b(x + 13, ch - 56, 4, 1, A[4]); b(x + 23, ch - 56, 4, 1, A[4]); b(x + 19, ch - 53, 2, 1, on ? N.ambar : A[4]); }
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    b(x + 3 + i * 8, ch - 41 + r * 9, 6, 6, A[1]); b(x + 4 + i * 8, ch - 40 + r * 9, 4, 4, on && total ? ((r + i) % 3 ? N.ambar : N.ciano) : VIDRO);
+  }
+  const borda = on ? N.ciano : NA;
+  b(x + 10, ch - 20, 20, 20, A[1]); b(x + 9, ch - 21, 22, 1, borda); b(x + 9, ch - 21, 1, 21, borda); b(x + 30, ch - 21, 1, 21, borda);
+  b(x + 11, ch - 3, 18, 1, A[4]);
+  const pilha = Math.min(total, 6);
+  for (let i = 0; i < pilha; i++) {
+    const ex = x + 12 + (i % 3) * 6, ey = ch - 8 - Math.floor(i / 3) * 5;
+    b(ex, ey, 5, 4, on ? N.creme : A[4]); b(ex, ey + 3, 5, 1, on ? '#d9c9a6' : A[3]);
+    if (cartas && i === pilha - 1) b(ex + 2, ey + 1, 2, 2, on ? N.magenta : A[3]);
+  }
+  b(x + 35, ch - 60, 1, 12, A[4]); b(x + 34, ch - 60, 3, 1, on ? N.vermelho : NA);
+  // A plaqueta.
+  const cx = x + 20, cy = ch - 60 - 9, cor = on ? N.ambar : A[2];
+  b(cx, cy + 7, 1, 3, A[4]);
+  b(cx - 5, cy - 6, 11, 13, cor); b(cx - 6, cy - 5, 13, 11, cor);
+  b(cx - 5, cy - 5, 11, 11, on ? '#0d1a38' : A[0]);
+  if (on) desenhar(ICONE_HOJE, b, cx - 4, cy - 4, '#e3f9ff');
+}
+
+// ---- Proposta: a mesma cena numa grade 1,5 vez mais fina, com mais detalhe ----
+const NOVA = {altura:318, chao:291, largura:300, escala:2, x:120};
+function fundoNovo(ctx, aceso, hora, sortear) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, {largura} = NOVA, CHAO = NOVA.chao;
+  // O céu em seis faixas, com a passagem pontilhada em três linhas (mais suave que a de hoje, que tem uma).
+  const faixas = [0, 54, 108, 162, 210, 249].map((y, i) => [y, h.ceu[i]]);
+  faixas.forEach(([y, cor], i) => {
+    b(0, y, largura, (faixas[i + 1]?.[0] ?? CHAO) - y, cor);
+    if (!i) return;
+    const antes = faixas[i - 1][1];
+    for (let px = 0; px < largura; px++) {
+      if (px % 2 === y % 2) b(px, y, 1, 1, antes);
+      if (px % 4 === 0) b(px, y + 1, 1, 1, antes);
+      if (px % 4 === 2) b(px, y - 1, 1, 1, cor);
+    }
+  });
+  // Estrelas: a maioria um ponto; algumas com brilho em cruz.
+  for (let i = 0; i < Math.round(largura / 7 * h.estrelas); i++) {
+    const x = sortear(0, largura - 1), y = sortear(1, h.estrelas < 1 ? 60 : 165), tom = sortear(0, 3), grande = sortear(0, 11) === 0;
+    b(x, y, 1, 1, tom ? '#fff3c4aa' : '#c9c5ff99');
+    if (grande) { b(x - 1, y, 1, 1, '#fff3c444'); b(x + 1, y, 1, 1, '#fff3c444'); b(x, y - 1, 1, 1, '#fff3c444'); b(x, y + 1, 1, 1, '#fff3c444'); }
+  }
+  if (h.astro === 'lua') {
+    const x = Math.round(largura * 0.84);
+    disco(b, x, 33, 9, dy => dy > 4 ? '#e8d9a8' : '#fff3c4'); disco(b, x + 4, 30, 8, () => h.ceu[0]);
+    b(x - 6, 31, 2, 1, '#d8c690'); b(x - 4, 37, 1, 1, '#d8c690'); b(x - 7, 35, 1, 1, '#d8c690');
+    disco(b, x, 33, 12, () => '#fff3c40a');
+  } else if (h.astro === 'sol') {
+    const x = Math.round(largura * 0.16);
+    disco(b, x, 36, 16, () => '#fff7d640'); disco(b, x, 36, 14, () => '#fff7d680'); disco(b, x, 36, 10, dy => dy > 5 ? '#ffe7a0' : dy > 2 ? '#fff0b8' : '#fff7d6');
+  } else {
+    const poente = h.astro === 'sol-poente', x = Math.round(largura * (poente ? 0.76 : 0.22)), y = poente ? 162 : 147, r = poente ? 42 : 30;
+    const tons = poente ? ['#ffe08a', '#ffd27c', '#ffc46e', '#ffb169', '#ff9f64', '#ff8c60', '#ff7a5c', '#ff6c6a', '#ff5f7a'] :
+      ['#fff0c8', '#ffe6bc', '#ffdcb0', '#ffd1a8', '#ffc6a0', '#ffb99b', '#ffad96', '#f9a398', '#f49a9a'];
+    disco(b, x, y, r, dy => {
+      const faixa = Math.min(8, Math.floor((dy + r) / (2 * r + 1) * 9));
+      return dy > 3 && (dy % 7 === 0 || dy % 7 === 1 || (dy > r / 2 && dy % 7 === 4)) ? h.ceu[4] : tons[faixa];
+    });
+  }
+  // Os arranha-céus ao longe: recuos no topo, antenas e janelas menores e mais numerosas.
+  for (let x = -9; x < largura;) {
+    const w = sortear(15, 36), alto = sortear(66, 177), antena = sortear(0, 3) === 0, recuo = w > 22 && sortear(0, 2) === 0;
+    b(x, CHAO - alto, w, alto, h.longe); b(x, CHAO - alto, 1, alto, h.longeLado);
+    if (recuo) { const r = sortear(3, 5), a = sortear(8, 16); b(x + r, CHAO - alto - a, w - 2 * r, a, h.longe); b(x + r, CHAO - alto - a, 1, a, h.longeLado); }
+    if (antena) {
+      const ax = x + Math.floor(w / 2), topo = CHAO - alto - (recuo ? 16 : 0);
+      b(ax, topo - 9, 1, 9, h.longeLado); b(ax - 1, topo - 3, 3, 1, h.longeLado); b(ax, topo - 10, 1, 1, aceso ? N.vermelho : h.longeLado);
+    }
+    for (let wy = CHAO - alto + 4; wy < CHAO - 6; wy += 5) for (let wx = x + 3; wx < x + w - 2; wx += 3) {
+      if (sortear(0, 6) < 2) b(wx, wy, 1, 2, aceso ? h.longeLuz[(wx + wy) % 4] : h.longeApagada);
+    }
+    x += w + sortear(0, 6);
+  }
+  // Os prédios do meio: beiral claro, caixas no teto e janelas com peitoril.
+  for (let x = -12; x < largura;) {
+    const w = sortear(18, 42), alto = sortear(27, 93);
+    b(x, CHAO - alto, w, alto, h.meio); b(x, CHAO - alto, w, 1, h.meioTopo); b(x + w - 2, CHAO - alto + 1, 2, alto - 1, h.longe);
+    if (sortear(0, 2) === 0) { const cx = x + sortear(3, w - 9); b(cx, CHAO - alto - 4, 6, 4, h.meio); b(cx, CHAO - alto - 4, 6, 1, h.meioTopo); }
+    for (let wy = CHAO - alto + 5; wy < CHAO - 5; wy += 7) for (let wx = x + 3; wx < x + w - 4; wx += 5) {
+      if (!sortear(0, 3)) { b(wx, wy, 3, 3, aceso ? h.meioLuz : h.meioApagada); b(wx, wy + 3, 3, 1, h.meioTopo); }
+    }
+    x += w + sortear(3, 15);
+  }
+  // O monotrilho: a viga com o friso aceso por baixo e pilares com capitel.
+  b(0, CHAO - 54, largura, 3, h.trilho); b(0, CHAO - 54, largura, 1, h.meioTopo); b(0, CHAO - 51, largura, 1, aceso ? '#2b9fc4aa' : h.pilar);
+  for (let px = 18; px < largura; px += 66) { b(px, CHAO - 50, 3, 50, h.pilar); b(px - 1, CHAO - 50, 5, 2, h.trilho); }
+  // O deque: a borda, o friso de néon, as tábuas e as marcas na pista.
+  b(0, CHAO, largura, NOVA.altura - CHAO, h.deque); b(0, CHAO, largura, 3, A[4]); b(0, CHAO, largura, 1, A[5]); b(0, CHAO + 3, largura, 1, aceso ? N.ciano2 : h.dequeLinha);
+  for (let x = 6; x < largura; x += 12) { b(x, CHAO + 4, 1, 6, h.dequeLinha); b(x + 1, CHAO + 4, 1, 6, '#00000022'); }
+  b(0, CHAO + 10, largura, 1, h.dequeLinha);
+  for (let x = 9; x < largura; x += 24) b(x, CHAO + 16, 5, 1, aceso ? '#5ff4ff66' : h.dequeLinha);
+  b(0, CHAO + 22, largura, 1, '#00000033');
+}
+// O ícone da Entrada em 13 × 13 (o de hoje tem 9 × 9).
+const ICONE_NOVO = [
+  '.............',
+  '.............',
+  '#############',
+  '##.........##',
+  '#.#.......#.#',
+  '#..#.....#..#',
+  '#...#...#...#',
+  '#....#.#....#',
+  '#.....#.....#',
+  '#...........#',
+  '#...........#',
+  '#############',
+  '.............'];
+function correioNovo(ctx, hora, {total, cartas}, on) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, VIDRO = h.vidro, NA = h.apagado, x = NOVA.x, ch = NOVA.chao;
+  // O corpo: fachada, a lateral na sombra, as juntas das placas e os rebites.
+  b(x, ch - 69, 60, 69, A[3]); b(x + 54, ch - 69, 6, 69, A[2]); b(x + 59, ch - 69, 1, 69, A[1]);
+  b(x, ch - 69, 1, 69, A[4]);
+  for (let y = ch - 60; y < ch - 32; y += 9) { b(x + 1, y, 53, 1, A[2]); b(x + 1, y + 1, 53, 1, '#ffffff0d'); }
+  for (const rx of [x + 2, x + 51]) for (let y = ch - 66; y < ch - 4; y += 9) b(rx, y, 1, 1, A[4]);
+  // O beiral com o friso magenta e as calhas.
+  b(x - 3, ch - 72, 66, 3, A[4]); b(x - 3, ch - 72, 66, 1, A[5]); b(x - 3, ch - 69, 66, 1, on ? N.magenta : NA);
+  if (on) b(x - 3, ch - 68, 66, 1, '#ff5fa833');
+  b(x + 57, ch - 68, 2, 40, A[1]); b(x + 57, ch - 29, 3, 2, A[1]);
+  // A plataforma dos drones no teto, com luzes de pouso e um drone pousado quando há cartas.
+  b(x + 12, ch - 78, 36, 6, A[2]); b(x + 12, ch - 78, 36, 1, on ? N.ciano : NA); b(x + 12, ch - 73, 36, 1, A[1]);
+  for (let lx = x + 14; lx < x + 47; lx += 5) b(lx, ch - 75, 1, 1, on ? (lx === x + 14 || lx === x + 44 ? N.ambar : '#f2c37f66') : NA);
+  b(x + 4, ch - 76, 5, 4, A[2]); b(x + 4, ch - 76, 5, 1, A[4]); b(x + 5, ch - 74, 3, 1, A[1]);
+  if (total) {
+    b(x + 22, ch - 82, 16, 3, A[5]); b(x + 26, ch - 84, 8, 2, A[4]); b(x + 28, ch - 84, 4, 1, on ? '#9fdcff' : A[3]);
+    b(x + 17, ch - 83, 6, 1, A[4]); b(x + 37, ch - 83, 6, 1, A[4]);
+    b(x + 14, ch - 84, 11, 1, '#b8bdd666'); b(x + 35, ch - 84, 11, 1, '#b8bdd666'); b(x + 18, ch - 84, 3, 1, '#d6dae8'); b(x + 39, ch - 84, 3, 1, '#d6dae8');
+    b(x + 23, ch - 79, 1, 1, A[4]); b(x + 36, ch - 79, 1, 1, A[4]);
+    b(x + 29, ch - 80, 2, 1, on ? N.ambar : A[4]);
+  }
+  // As janelas: moldura, peitoril, reflexo no vidro e, acesas, a luz de dentro.
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    const wx = x + 4 + i * 12, wy = ch - 63 + r * 14, acesa = on && total, cor = (r + i) % 3 ? N.ambar : N.ciano;
+    b(wx, wy, 10, 10, A[1]); b(wx + 1, wy + 1, 8, 8, acesa ? cor : VIDRO);
+    if (acesa) { b(wx + 1, wy + 1, 8, 2, cor === N.ambar ? '#ffe0a8' : '#b8faff'); b(wx + 1, wy + 7, 8, 2, cor === N.ambar ? '#c99a5a' : '#2b9fc4'); b(wx + 2, wy + 6, 2, 1, cor === N.ambar ? '#8a6a4a' : '#1f6f8a'); }
+    else { b(wx + 6, wy + 2, 1, 1, '#ffffff22'); b(wx + 5, wy + 3, 1, 1, '#ffffff16'); }
+    b(wx + 5, wy + 1, 1, 8, A[1]);
+    b(wx - 1, wy + 10, 12, 1, A[4]);
+  }
+  // A boca de entrega: o portal de néon, a esteira com roletes e as cartas que esperam (a carta da semana leva o selo).
+  const borda = on ? N.ciano : NA;
+  b(x + 15, ch - 30, 30, 30, A[1]); b(x + 16, ch - 29, 28, 3, A[0]);
+  b(x + 14, ch - 31, 32, 1, borda); b(x + 14, ch - 31, 1, 31, borda); b(x + 45, ch - 31, 1, 31, borda);
+  if (on) { b(x + 13, ch - 31, 1, 31, '#5ff4ff33'); b(x + 46, ch - 31, 1, 31, '#5ff4ff33'); b(x + 14, ch - 32, 32, 1, '#5ff4ff33'); }
+  b(x + 16, ch - 5, 28, 3, A[4]); b(x + 16, ch - 5, 28, 1, A[5]);
+  for (let rx = x + 17; rx < x + 44; rx += 3) b(rx, ch - 3, 1, 1, A[2]);
+  b(x + 16, ch - 2, 28, 2, A[2]);
+  const pilha = Math.min(total, 6);
+  for (let i = 0; i < pilha; i++) {
+    const ex = x + 17 + (i % 3) * 9, ey = ch - 12 - Math.floor(i / 3) * 7;
+    const papel = on ? N.creme : A[4], dobra = on ? '#d9c9a6' : A[3];
+    b(ex, ey, 8, 6, papel); b(ex, ey + 5, 8, 1, dobra);
+    b(ex + 1, ey + 1, 1, 1, dobra); b(ex + 6, ey + 1, 1, 1, dobra); b(ex + 2, ey + 2, 1, 1, dobra); b(ex + 5, ey + 2, 1, 1, dobra); b(ex + 3, ey + 3, 2, 1, dobra);
+    if (cartas && i === pilha - 1) { b(ex + 5, ey, 3, 3, on ? N.magenta : A[3]); b(ex + 6, ey + 1, 1, 1, on ? '#ffd0e4' : A[3]); }
+  }
+  // A antena com a luz vermelha.
+  b(x + 52, ch - 90, 1, 18, A[4]); b(x + 51, ch - 74, 3, 2, A[4]); b(x + 50, ch - 84, 5, 1, A[4]);
+  b(x + 51, ch - 91, 3, 2, on ? N.vermelho : NA);
+  if (on) { b(x + 50, ch - 91, 1, 2, '#ff4d5e44'); b(x + 54, ch - 91, 1, 2, '#ff4d5e44'); b(x + 51, ch - 92, 3, 1, '#ff4d5e44'); }
+  // A plaqueta: 19 × 19 com o ícone em 13 × 13.
+  const cx = x + 30, cy = ch - 90 - 14, cor = on ? N.ambar : A[2];
+  b(cx, cy + 10, 1, 4, A[4]);
+  b(cx - 8, cy - 9, 17, 19, cor); b(cx - 9, cy - 8, 19, 17, cor);
+  b(cx - 8, cy - 8, 17, 17, on ? '#0d1a38' : A[0]);
+  if (on) { b(cx - 8, cy - 8, 17, 1, '#16264a'); desenhar(ICONE_NOVO, b, cx - 6, cy - 7, '#e3f9ff'); }
+}
+
+// ---- Proposta 2×: o dobro de pixels de hoje, e a cena do mesmo tamanho de hoje ----
+// A arte é desenhada numa grade de 424 de altura (cada pixel de hoje vira 2 × 2 dela) e a tela mostra a cena no tamanho
+// de sempre: com a escala 3 de hoje, cada pixel da arte ocupa 1,5 ponto da página (3 × 3 pontos numa tela de alta densidade).
+const DOIS = {altura:424, chao:388, largura:400, escala:1.5, x:160};
+function fundoDois(ctx, aceso, hora, sortear) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, {largura} = DOIS, CHAO = DOIS.chao;
+  // O céu em seis faixas; a passagem de uma para a outra é um pontilhado em quatro linhas.
+  const faixas = [0, 72, 144, 216, 280, 332].map((y, i) => [y, h.ceu[i]]);
+  faixas.forEach(([y, cor], i) => {
+    b(0, y, largura, (faixas[i + 1]?.[0] ?? CHAO) - y, cor);
+    if (!i) return;
+    const antes = faixas[i - 1][1];
+    for (let px = 0; px < largura; px++) {
+      if (px % 4 === 1) b(px, y - 2, 1, 1, cor);
+      if (px % 2 === 0) b(px, y - 1, 1, 1, cor);
+      if (px % 2 === 0) b(px, y, 1, 1, antes);
+      if (px % 4 === 3) b(px, y + 1, 1, 1, antes);
+    }
+  });
+  // Estrelas: pontos, algumas com brilho em cruz, e uma poeira de estrelas fracas.
+  const estrelas = Math.round(largura / 14 * h.estrelas);
+  for (let i = 0; i < estrelas; i++) {
+    const x = sortear(0, largura - 1), y = sortear(2, h.estrelas < 1 ? 80 : 220), tom = sortear(0, 3), grande = sortear(0, 7) === 0;
+    b(x, y, 1, 1, tom ? '#fff3c4cc' : '#c9c5ffaa');
+    if (grande) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) b(x + dx, y + dy, 1, 1, '#fff3c455'); b(x, y, 1, 1, '#ffffff'); }
+  }
+  for (let i = 0; i < estrelas * 2; i++) b(sortear(0, largura - 1), sortear(2, h.estrelas < 1 ? 80 : 250), 1, 1, '#c9c5ff30');
+  if (h.astro === 'lua') {
+    const x = Math.round(largura * 0.84);
+    disco(b, x, 44, 16, () => '#fff3c40c');
+    disco(b, x, 44, 12, dy => dy > 7 ? '#e8d9a8' : dy > 3 ? '#f6e8b8' : '#fff3c4'); disco(b, x + 6, 40, 10, () => h.ceu[0]);
+    for (const [dx, dy, w] of [[-9, 41, 2], [-7, 50, 2], [-10, 46, 1], [-4, 53, 1], [-5, 36, 1]]) b(x + dx, dy, w, w === 2 ? 2 : 1, '#d8c690');
+  } else if (h.astro === 'sol') {
+    const x = Math.round(largura * 0.16);
+    disco(b, x, 48, 22, () => '#fff7d630'); disco(b, x, 48, 18, () => '#fff7d660');
+    disco(b, x, 48, 14, dy => dy > 8 ? '#ffe7a0' : dy > 3 ? '#fff0b8' : '#fff7d6');
+  } else {
+    const poente = h.astro === 'sol-poente', x = Math.round(largura * (poente ? 0.76 : 0.22)), y = poente ? 216 : 196, r = poente ? 56 : 40;
+    const tons = poente ? ['#ffe08a', '#ffd27c', '#ffc46e', '#ffb169', '#ff9f64', '#ff8c60', '#ff7a5c', '#ff6c6a', '#ff5f7a'] :
+      ['#fff0c8', '#ffe6bc', '#ffdcb0', '#ffd1a8', '#ffc6a0', '#ffb99b', '#ffad96', '#f9a398', '#f49a9a'];
+    disco(b, x, y, r, dy => {
+      const faixa = Math.min(8, Math.floor((dy + r) / (2 * r + 1) * 9));
+      return dy > 4 && (dy % 8 === 0 || dy % 8 === 1 || (dy > r / 2 && dy % 8 === 5)) ? h.ceu[4] : tons[faixa];
+    });
+  }
+  // Os arranha-céus ao longe: recuos no topo, antenas com travessa e janelas miúdas.
+  for (let x = -12; x < largura;) {
+    const w = sortear(20, 48), alto = sortear(88, 236), antena = sortear(0, 3) === 0, recuo = w > 28 && sortear(0, 2) === 0;
+    let topo = CHAO - alto;
+    b(x, topo, w, alto, h.longe); b(x, topo, 2, alto, h.longeLado);
+    if (recuo) { const r = sortear(4, 7), a = sortear(10, 22); b(x + r, topo - a, w - 2 * r, a, h.longe); b(x + r, topo - a, 2, a, h.longeLado); topo -= a; }
+    if (antena) {
+      const ax = x + Math.floor(w / 2);
+      b(ax, topo - 12, 1, 12, h.longeLado); b(ax - 2, topo - 5, 5, 1, h.longeLado); b(ax, topo - 13, 1, 1, aceso ? N.vermelho : h.longeLado);
+      if (aceso) { b(ax - 1, topo - 13, 1, 1, '#ff4d5e44'); b(ax + 1, topo - 13, 1, 1, '#ff4d5e44'); }
+    }
+    for (let wy = CHAO - alto + 5; wy < CHAO - 8; wy += 5) for (let wx = x + 4; wx < x + w - 3; wx += 3) {
+      if (sortear(0, 6) < 2) b(wx, wy, 1, 3, aceso ? h.longeLuz[(wx + wy) % 4] : h.longeApagada);
+    }
+    x += w + sortear(0, 8);
+  }
+  // Os prédios do meio: beiral claro, a lateral na sombra, caixas no teto e janelas com peitoril.
+  for (let x = -16; x < largura;) {
+    const w = sortear(24, 56), alto = sortear(36, 124);
+    b(x, CHAO - alto, w, alto, h.meio); b(x, CHAO - alto, w, 2, h.meioTopo); b(x + w - 3, CHAO - alto + 2, 3, alto - 2, h.longe);
+    if (sortear(0, 2) === 0) { const cx = x + sortear(4, w - 12); b(cx, CHAO - alto - 5, 8, 5, h.meio); b(cx, CHAO - alto - 5, 8, 1, h.meioTopo); }
+    for (let wy = CHAO - alto + 6; wy < CHAO - 6; wy += 9) for (let wx = x + 4; wx < x + w - 7; wx += 6) {
+      if (!sortear(0, 3)) {
+        b(wx, wy, 4, 4, aceso ? h.meioLuz : h.meioApagada); b(wx, wy + 4, 4, 1, h.meioTopo);
+        if (aceso) b(wx, wy, 4, 1, '#ffffff26');
+      }
+    }
+    x += w + sortear(4, 20);
+  }
+  // O monotrilho: a viga com o friso aceso por baixo e pilares com capitel.
+  b(0, CHAO - 72, largura, 4, h.trilho); b(0, CHAO - 72, largura, 1, h.meioTopo); b(0, CHAO - 68, largura, 1, aceso ? '#2b9fc4cc' : h.pilar);
+  if (aceso) b(0, CHAO - 67, largura, 1, '#2b9fc433');
+  for (let px = 24; px < largura; px += 88) { b(px, CHAO - 67, 4, 67, h.pilar); b(px + 3, CHAO - 67, 1, 67, '#00000033'); b(px - 2, CHAO - 67, 8, 3, h.trilho); }
+  // O deque: a borda, o friso de néon, as tábuas e as marcas na pista.
+  b(0, CHAO, largura, DOIS.altura - CHAO, h.deque); b(0, CHAO, largura, 4, A[4]); b(0, CHAO, largura, 1, A[5]);
+  b(0, CHAO + 4, largura, 1, aceso ? N.ciano2 : h.dequeLinha); if (aceso) b(0, CHAO + 5, largura, 1, '#2b9fc433');
+  for (let x = 8; x < largura; x += 16) { b(x, CHAO + 6, 1, 8, h.dequeLinha); b(x + 1, CHAO + 6, 1, 8, '#00000022'); }
+  b(0, CHAO + 14, largura, 1, h.dequeLinha); b(0, CHAO + 15, largura, 1, '#00000022');
+  for (let x = 12; x < largura; x += 32) { b(x, CHAO + 22, 6, 2, aceso ? '#5ff4ff55' : h.dequeLinha); if (aceso) b(x + 1, CHAO + 22, 4, 1, '#5ff4ffaa'); }
+  b(0, CHAO + 30, largura, 1, '#00000033');
+}
+// O ícone da Entrada em 18 × 14 (o de hoje tem 9 × 9).
+const ICONE_DOIS = [
+  '##################',
+  '##..............##',
+  '#.#............#.#',
+  '#..#..........#..#',
+  '#...#........#...#',
+  '#....#......#....#',
+  '#.....#....#.....#',
+  '#......#..#......#',
+  '#.......##.......#',
+  '#................#',
+  '#................#',
+  '#................#',
+  '#................#',
+  '##################'];
+function correioDois(ctx, hora, {total, cartas}, on) {
+  const b = pincel(ctx), h = HORAS[hora], A = h.aco, VIDRO = h.vidro, NA = h.apagado, x = DOIS.x, ch = DOIS.chao;
+  // O corpo: fachada, a lateral na sombra, as juntas das placas e os rebites.
+  b(x, ch - 92, 80, 92, A[3]); b(x + 72, ch - 92, 8, 92, A[2]); b(x + 78, ch - 92, 2, 92, A[1]); b(x, ch - 92, 1, 92, A[4]);
+  for (let y = ch - 80; y < ch - 44; y += 12) { b(x + 1, y, 71, 1, A[2]); b(x + 1, y + 1, 71, 1, '#ffffff0d'); }
+  for (const rx of [x + 3, x + 68]) for (let y = ch - 88; y < ch - 4; y += 12) { b(rx, y, 1, 1, A[4]); b(rx, y + 1, 1, 1, A[2]); }
+  // A calha na lateral.
+  b(x + 75, ch - 89, 2, 52, A[1]); b(x + 75, ch - 89, 1, 52, A[3]); b(x + 75, ch - 38, 5, 2, A[1]);
+  // O beiral com o tubo de néon magenta.
+  b(x - 4, ch - 96, 88, 4, A[4]); b(x - 4, ch - 96, 88, 1, A[5]); b(x - 4, ch - 93, 88, 1, A[3]);
+  b(x - 4, ch - 92, 88, 2, on ? N.magenta : NA);
+  if (on) { b(x - 4, ch - 92, 88, 1, '#ff9ccb'); b(x - 4, ch - 90, 88, 1, '#ff5fa833'); }
+  // O respiro e a plataforma dos drones no teto, com as luzes de pouso.
+  b(x + 5, ch - 101, 8, 5, A[2]); b(x + 5, ch - 101, 8, 1, A[4]); b(x + 6, ch - 99, 6, 1, A[1]); b(x + 6, ch - 97, 6, 1, A[1]);
+  b(x + 16, ch - 104, 48, 8, A[2]); b(x + 16, ch - 104, 48, 1, on ? N.ciano : NA); b(x + 16, ch - 97, 48, 1, A[1]);
+  if (on) b(x + 16, ch - 103, 48, 1, '#5ff4ff33');
+  for (let lx = x + 18; lx <= x + 60; lx += 6) b(lx, ch - 100, 2, 1, on ? (lx === x + 18 || lx === x + 60 ? N.ambar : '#f2c37f55') : NA);
+  // O drone pousado quando há cartas: casco, cabine, braços, hélices girando e o farolete.
+  if (total) {
+    b(x + 30, ch - 110, 20, 4, A[5]); b(x + 30, ch - 110, 20, 1, '#8a89a6'); b(x + 30, ch - 107, 20, 1, A[3]);
+    b(x + 35, ch - 113, 10, 3, A[4]); b(x + 37, ch - 112, 6, 1, on ? N.gelo : A[3]);
+    b(x + 23, ch - 111, 8, 1, A[4]); b(x + 49, ch - 111, 8, 1, A[4]);
+    b(x + 18, ch - 113, 16, 1, '#b8bdd655'); b(x + 46, ch - 113, 16, 1, '#b8bdd655');
+    b(x + 24, ch - 113, 4, 1, '#d6dae8'); b(x + 52, ch - 113, 4, 1, '#d6dae8'); b(x + 25, ch - 112, 2, 1, A[4]); b(x + 53, ch - 112, 2, 1, A[4]);
+    b(x + 32, ch - 106, 1, 2, A[4]); b(x + 47, ch - 106, 1, 2, A[4]);
+    b(x + 39, ch - 107, 2, 1, on ? N.ambar : A[4]);
+  }
+  // As janelas: moldura, caixilho em cruz, peitoril, reflexo no vidro e, acesas, a luz e o que se vê lá dentro.
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+    const wx = x + 6 + i * 16, wy = ch - 82 + r * 18, acesa = on && total, ambar = (r + i) % 3 !== 0;
+    const cor = ambar ? N.ambar : N.ciano, claro = ambar ? '#ffe2ae' : '#c4fbff', escuro = ambar ? '#d9a865' : '#3fb8d8', sombra = ambar ? '#8a6a4a' : '#1f6f8a';
+    b(wx, wy, 12, 12, A[1]); b(wx + 1, wy + 1, 10, 10, acesa ? cor : VIDRO);
+    if (acesa) {
+      b(wx + 1, wy + 1, 10, 2, claro); b(wx + 1, wy + 8, 10, 3, escuro);
+      const k = (r * 4 + i) % 3;
+      if (k === 0) { b(wx + 2, wy + 9, 3, 2, sombra); b(wx + 2, wy + 7, 1, 2, sombra); b(wx + 4, wy + 7, 1, 2, sombra); b(wx + 3, wy + 6, 1, 3, sombra); }
+      if (k === 1) { b(wx + 7, wy + 7, 1, 4, sombra); b(wx + 8, wy + 8, 1, 3, sombra); b(wx + 9, wy + 7, 1, 4, sombra); }
+    } else { b(wx + 9, wy + 2, 1, 1, '#ffffff26'); b(wx + 8, wy + 3, 1, 1, '#ffffff1a'); b(wx + 7, wy + 4, 1, 1, '#ffffff10'); }
+    b(wx + 6, wy + 1, 1, 10, A[1]); b(wx + 1, wy + 5, 10, 1, A[1]);
+    b(wx - 1, wy + 12, 14, 1, A[4]); b(wx, wy + 13, 12, 1, '#00000033');
+  }
+  // O letreiro de pontos sobre a boca de entrega.
+  b(x + 22, ch - 48, 36, 4, A[1]);
+  for (let k = 0; k < 9; k++) b(x + 24 + k * 4, ch - 47, 2, 2, on ? (k % 3 === 1 ? N.ciano : N.ambar) : NA);
+  // A boca de entrega: o portal de néon, a esteira com roletes e as cartas que esperam (a carta da semana leva o selo).
+  const borda = on ? N.ciano : NA;
+  b(x + 20, ch - 40, 40, 40, A[1]); b(x + 20, ch - 40, 40, 5, A[0]); b(x + 20, ch - 35, 40, 1, '#00000033');
+  b(x + 18, ch - 42, 44, 2, borda); b(x + 18, ch - 42, 2, 42, borda); b(x + 60, ch - 42, 2, 42, borda);
+  if (on) {
+    b(x + 18, ch - 42, 44, 1, '#d8fdff');
+    b(x + 17, ch - 42, 1, 42, '#5ff4ff33'); b(x + 62, ch - 42, 1, 42, '#5ff4ff33'); b(x + 18, ch - 43, 44, 1, '#5ff4ff33'); b(x + 20, ch - 40, 40, 1, '#5ff4ff22');
+  }
+  b(x + 22, ch - 7, 36, 4, A[4]); b(x + 22, ch - 7, 36, 1, A[5]);
+  for (let rx = x + 23; rx < x + 57; rx += 4) b(rx, ch - 5, 2, 1, A[2]);
+  b(x + 22, ch - 3, 36, 3, A[2]); b(x + 22, ch - 3, 36, 1, A[1]);
+  const pilha = Math.min(total, 6);
+  for (let i = 0; i < pilha; i++) {
+    const ex = x + 23 + (i % 3) * 12, ey = ch - 15 - Math.floor(i / 3) * 8;
+    const papel = on ? N.creme : A[4], dobra = on ? '#d9c9a6' : A[3];
+    b(ex, ey, 10, 7, papel); b(ex, ey + 6, 10, 1, dobra);
+    for (let k = 0; k < 4; k++) { b(ex + 1 + k, ey + 1 + k, 1, 1, dobra); b(ex + 8 - k, ey + 1 + k, 1, 1, dobra); }
+    if (cartas && i === pilha - 1) { b(ex + 7, ey, 3, 3, on ? N.magenta : A[3]); b(ex + 8, ey + 1, 1, 1, on ? '#ffd0e4' : A[3]); }
+  }
+  // A antena, com travessas e a luz vermelha.
+  b(x + 70, ch - 120, 1, 24, A[4]); b(x + 71, ch - 120, 1, 24, A[3]);
+  b(x + 67, ch - 112, 8, 1, A[4]); b(x + 68, ch - 106, 6, 1, A[4]); b(x + 68, ch - 98, 6, 2, A[4]);
+  b(x + 69, ch - 123, 4, 3, on ? N.vermelho : NA);
+  if (on) { b(x + 70, ch - 122, 1, 1, '#ffd0d4'); b(x + 68, ch - 122, 1, 1, '#ff4d5e55'); b(x + 73, ch - 122, 1, 1, '#ff4d5e55'); b(x + 70, ch - 124, 2, 1, '#ff4d5e55'); }
+  // A plaqueta: 26 × 26 de cantos chanfrados, no poste, com o ícone em 18 × 14.
+  const px = x + 28, py = ch - 150, cor = on ? N.ambar : A[2];
+  b(x + 40, ch - 124, 1, 6, A[4]); b(x + 41, ch - 124, 1, 6, A[3]);
+  b(px + 2, py, 22, 26, cor); b(px + 1, py + 1, 24, 24, cor); b(px, py + 2, 26, 22, cor);
+  b(px + 2, py + 2, 22, 22, on ? '#0d1a38' : A[0]);
+  if (on) { b(px + 2, py + 1, 22, 1, '#ffe0a8'); b(px + 2, py + 2, 22, 1, '#1a2c52'); desenhar(ICONE_DOIS, b, px + 4, py + 6, '#e3f9ff'); }
+}
+
+// ---- Os botões ----
+const estado = {hora:'noite', cartas:true, acesa:true, versao:'2×'};
+const ordemDasHoras = ['noite', 'aurora', 'dia', 'entardecer'];
+const VERSOES = {
+  '2×':{cena:DOIS, fundo:fundoDois, correio:correioDois, legenda:'<strong>Proposta 2×</strong> · grade de 424 de altura, a cena do tamanho de hoje'},
+  '1,5×':{cena:NOVA, fundo:fundoNovo, correio:correioNovo, legenda:'<strong>Esboço anterior 1,5×</strong> · grade de 318 de altura, cada pixel vira 2 × 2 na tela'}
+};
+function pintar() {
+  const versao = VERSOES[estado.versao];
+  for (const [id, cena, fundo, correio] of [['hoje', HOJE, fundoHoje, correioHoje], ['nova', versao.cena, versao.fundo, versao.correio]]) {
+    const canvas = document.getElementById(id);
+    canvas.width = cena.largura; canvas.height = cena.altura;
+    canvas.style.width = cena.largura * cena.escala + 'px'; canvas.style.height = cena.altura * cena.escala + 'px';
+    const ctx = canvas.getContext('2d');
+    fundo(ctx, estado.acesa, estado.hora, sorteio(2166136261));
+    correio(ctx, estado.hora, {total:estado.cartas ? 5 : 0, cartas:estado.cartas ? 1 : 0}, estado.acesa);
+  }
+  document.getElementById('legenda-nova').innerHTML = versao.legenda;
+  document.getElementById('versao').textContent = 'Proposta: ' + estado.versao;
+  document.getElementById('hora').textContent = 'Hora: ' + estado.hora;
+  document.getElementById('cartas').setAttribute('aria-pressed', estado.cartas);
+  document.getElementById('acesa').setAttribute('aria-pressed', estado.acesa);
+}
+document.getElementById('versao').onclick = () => { estado.versao = estado.versao === '2×' ? '1,5×' : '2×'; pintar(); };
+document.getElementById('hora').onclick =() => { estado.hora = ordemDasHoras[(ordemDasHoras.indexOf(estado.hora) + 1) % 4]; pintar(); };
+document.getElementById('cartas').onclick = () => { estado.cartas = !estado.cartas; pintar(); };
+document.getElementById('acesa').onclick = () => { estado.acesa = !estado.acesa; pintar(); };
+pintar();
+</script>
+</body>
+</html>

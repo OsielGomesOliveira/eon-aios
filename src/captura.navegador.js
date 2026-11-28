@@ -6,6 +6,15 @@ const captura = document.getElementById('captura');
 const campoDaCaptura = document.getElementById('texto-da-captura');
 let quandoDaCaptura = null;
 let tipoDaCaptura = 'tarefa';
+// A recorrente nova: de quantos em quantos meses ela volta (a primeira vez fica a um intervalo de hoje; muda na ficha).
+let mesesDaCaptura = 3;
+const INTERVALOS_DA_CAPTURA = [[1, 'Todo mês'], [3, 'A cada 3 meses'], [6, 'A cada 6 meses'], [12, 'Todo ano']];
+const intervaloDaCaptura = () => mesesDaCaptura === 12 ? {quantidade:1, unidade:'ano'} : {quantidade:mesesDaCaptura, unidade:'mes'};
+// A recorrente nasce na pasta à vista (a do projeto aberto, a de Entrada, Áreas, Recursos ou Arquivo); fora delas, em Áreas,
+// porque o que se repete é responsabilidade contínua.
+function pastaDaRecorrenteNova() {
+  return ['entrada', 'areas', 'resources', 'archive'].includes(pagina) || (pagina === 'projetos' && projetoAtual) ? pastaDaNotaNova() : indice.organizacao.pastas.areas;
+}
 let gravandoCaptura = false;
 
 // A nota nova nasce na pasta que está à vista: a do projeto aberto, a de Projects (como projeto novo, veja
@@ -19,7 +28,7 @@ function pastaDaNotaNova() {
 }
 
 function prepararCaptura() {
-  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota']].map(([id, rotulo]) =>
+  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota'], ['recorrente', 'Recorrente']].map(([id, rotulo]) =>
     '<button type="button" class="chip-do-bilhete" data-tipo-captura="'+id+'" aria-pressed="'+(id === tipoDaCaptura)+'">'+rotulo+'</button>').join('');
   captura.dataset.tipo = tipoDaCaptura;
   if (tipoDaCaptura === 'nota') {
@@ -30,6 +39,16 @@ function prepararCaptura() {
     const onde = viraProjeto() ? (pasta ? 'Nasce em '+pasta+' como projeto novo (a pasta e a nota principal)' : 'Escolha a pasta dos projetos em Ajustes') :
       'Nasce em '+(pasta || 'a raiz do vault');
     document.getElementById('destino-da-captura').textContent = onde+' · Enter abre para escrever · Esc fecha';
+    return;
+  }
+  if (tipoDaCaptura === 'recorrente') {
+    campoDaCaptura.placeholder = 'O que se repete (ex.: Revisão dos no-breaks)';
+    campoDaCaptura.setAttribute('aria-label', 'Título da tarefa recorrente');
+    captura.querySelector('.quando-da-captura').innerHTML = INTERVALOS_DA_CAPTURA.map(([meses, rotulo]) =>
+      '<button type="button" class="chip-do-bilhete" data-intervalo-captura="'+meses+'" aria-pressed="'+(meses === mesesDaCaptura)+'">'+rotulo+'</button>').join('');
+    const primeira = somarIntervalo(hoje, intervaloDaCaptura());
+    document.getElementById('destino-da-captura').textContent = 'Nasce em '+(pastaDaRecorrenteNova() || 'a raiz do vault')+
+      ' · primeira vez em '+dataEmPortugues(primeira)+' (muda na ficha) · Enter abre para escrever · Esc fecha';
     return;
   }
   campoDaCaptura.placeholder = 'Nova tarefa';
@@ -91,8 +110,34 @@ async function criarNotaDaCaptura() {
   }
 }
 
+// A recorrente nova nasce com o molde (repete, proxima, avisar e as seções) e abre para escrever o checklist.
+async function criarRecorrenteDaCaptura() {
+  const titulo = campoDaCaptura.value.trim();
+  if (!titulo || gravandoCaptura) return;
+  gravandoCaptura = true;
+  captura.setAttribute('aria-busy', 'true');
+  try {
+    const intervalo = intervaloDaCaptura();
+    const caminho = await criarNotaNova(titulo, pastaDaRecorrenteNova(), textoDaRecorrenteNova(titulo, intervalo, somarIntervalo(hoje, intervalo)));
+    if (!caminho) return;
+    campoDaCaptura.value = '';
+    captura.hidePopover();
+    document.dispatchEvent(new CustomEvent('eon:captura'));
+    lerNota(caminho, origemDaLeitura());
+    // O cursor já fica na primeira caixa do checklist, depois do "- [ ] ".
+    abrirEscrita({linha:4, coluna:6});
+    mostrarRecado('Recorrente criada: '+titulo+' · escreva o checklist em “O que fazer”.');
+  } catch (erro) {
+    mostrarRecado(erro instanceof DOMException ? 'Falha ao criar a nota. Confira a permissão do vault.' : erro.message, true);
+  } finally {
+    gravandoCaptura = false;
+    captura.removeAttribute('aria-busy');
+  }
+}
+
 async function gravarCaptura() {
   if (tipoDaCaptura === 'nota') return criarNotaDaCaptura();
+  if (tipoDaCaptura === 'recorrente') return criarRecorrenteDaCaptura();
   const linha = linhaDaTarefaNova(campoDaCaptura.value, quandoDaCaptura, hoje);
   if (!linha || gravandoCaptura) return;
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para capturar tarefas, abra o vault com permissão de escrita.', true); return; }
@@ -141,6 +186,13 @@ captura.addEventListener('click', evento => {
   const tipo = evento.target.closest('[data-tipo-captura]');
   if (tipo) {
     tipoDaCaptura = tipo.dataset.tipoCaptura;
+    prepararCaptura();
+    campoDaCaptura.focus();
+    return;
+  }
+  const intervalo = evento.target.closest('[data-intervalo-captura]');
+  if (intervalo) {
+    mesesDaCaptura = Number(intervalo.dataset.intervaloCaptura);
     prepararCaptura();
     campoDaCaptura.focus();
     return;

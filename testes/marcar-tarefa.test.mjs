@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 
 const ctx = createContext({TextEncoder, TextDecoder});
-for (const nome of ['dominio', 'capas-das-pastas', 'kanban', 'marcar-tarefa', 'projetos', 'mover', 'vault']) {
+for (const nome of ['dominio', 'capas-das-pastas', 'kanban', 'marcar-tarefa', 'projetos', 'mover', 'recorrentes', 'vault']) {
   runInContext(readFileSync(new URL('../src/'+nome+'.js', import.meta.url), 'utf8'), ctx);
 }
 const hoje = '2026-11-19';

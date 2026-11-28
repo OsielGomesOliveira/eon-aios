@@ -5,7 +5,7 @@ import { createContext, runInContext } from 'node:vm';
 
 // As regras do dia: o clima de Hoje, a constelação, as lembranças, a carta, a fila da triagem e as ações do Ctrl+K.
 const ctx = createContext({ TextEncoder, TextDecoder });
-for (const nome of ['dominio', 'capas-das-pastas', 'projetos', 'mover', 'vault', 'busca', 'dia']) {
+for (const nome of ['dominio', 'capas-das-pastas', 'projetos', 'mover', 'recorrentes', 'vault', 'busca', 'dia']) {
   runInContext(readFileSync(new URL('../src/' + nome + '.js', import.meta.url), 'utf8'), ctx);
 }
 const { ehCarta, BuscaDoVault } = runInContext('({ehCarta, BuscaDoVault})', ctx);

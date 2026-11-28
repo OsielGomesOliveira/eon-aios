@@ -9730,6 +9730,7 @@ var Dominio = (function(exports) {
 	exports.diaDaSemana = diaDaSemana;
 	exports.diariaDasPreferencias = diariaDasPreferencias;
 	exports.ehALinhaGuardada = ehALinhaGuardada;
+	exports.editarPropriedades = editarPropriedades;
 	exports.encerrada = encerrada;
 	exports.fonteDaPasta = fonteDaPasta;
 	exports.horaMarcada = horaMarcada;

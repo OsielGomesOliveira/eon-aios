@@ -35,8 +35,9 @@ function botoesDoMes(dia) {
   }).join('');
 }
 
-function rotuloDaAtividade({tipo, nota, tarefa, minutos, vence}) {
+function rotuloDaAtividade({tipo, nota, tarefa, minutos, vence, vez, prevista}) {
   if (tarefa) return tarefa.feita ? 'Tarefa concluída' : 'Tarefa aberta';
+  if (tipo === 'recorrente') return 'Recorrente · '+vez.recorrente.rotulo+(prevista ? ' · prevista' : vez.notaDaVez ? ' · em andamento' : '');
   if (tipo === 'compromisso') {
     const hora = minutos == null ? '' : ' · ' + [Math.floor(minutos / 60), minutos % 60].map(n => String(n).padStart(2,'0')).join(':');
     return (nota.tipo === 'reuniao' ? 'Reunião' : 'Agendado') + hora + (vence ? ' · Prazo' : '');

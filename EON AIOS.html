@@ -1378,6 +1378,11 @@ body[data-levando] #dock .lugar-do-dock{outline:2px dashed color-mix(in srgb,var
 .placa-da-rua:is(:hover,.acesa){border-color:var(--acento);background:#ffffff12}
 .placa-da-rua.em-alerta{border-color:#ff4d5e;background:#ff4d5e14}
 .placa-da-rua.em-alerta small{color:#ff8a94}
+/* A vez de uma tarefa recorrente: o selo verde-água e o botão Começar (ou Abrir a vez) no fim da linha. */
+.selo-andamento.selo-recorrente{color:#a7d9c4;border-color:#a7d9c470}
+.linha-da-vez .acao-da-vez{flex:none;padding:3px 9px;font-size:12px}
+.linha-da-vez[data-atrasada] small{color:#ee7873}
+.sinal-atividade.recorrente{border-color:#a7d9c4}
 
 /* Seleção de um valor entre opções fixas. A cor acompanha o ambiente do painel. */
 .seletor-eon {
@@ -11387,6 +11392,7 @@ var Dominio = (function(exports) {
 	exports.diaDaSemana = diaDaSemana;
 	exports.diariaDasPreferencias = diariaDasPreferencias;
 	exports.ehALinhaGuardada = ehALinhaGuardada;
+	exports.editarPropriedades = editarPropriedades;
 	exports.encerrada = encerrada;
 	exports.fonteDaPasta = fonteDaPasta;
 	exports.horaMarcada = horaMarcada;
@@ -15207,6 +15213,229 @@ function textoDaNotaDoTrecho(texto, lugar) {
   return (tags.length ? '---\ntags:\n' + tags.map(tag => '  - ' + tag + '\n').join('') + '---\n' : '') + texto.replace(/^\n+/, '');
 }
 
+// A tarefa recorrente: uma nota (tipo: recorrente) com o que se repete, de quanto em quanto tempo e quando é
+// a próxima vez. O EON não grava nada sozinho: a vez é calculada na hora, a partir da nota, e aparece nas
+// listas e no calendário. O dono começa a vez (o EON cria a nota da vez com o checklist do molde) e a conclui
+// (o EON avança a próxima e escreve a linha do histórico).
+//
+//   ---
+//   tipo: recorrente
+//   repete: a cada 3 meses
+//   proxima: 2027-01-15
+//   avisar: 7 dias antes
+//   ---
+//   ## O que fazer
+//   - [ ] [[No-break Expedição]]
+//   ## Histórico
+//   - 2026-10-15 · feita em 2026-10-16 · [[Revisão dos no-breaks 2026-10-15]]
+//
+// O intervalo conta pelo calendário: venceu em 15/01, a próxima é 15/04, mesmo feita no dia 20. As vezes que
+// já passaram quando a vez é concluída ficam para trás (feita em maio, a próxima é a de julho).
+
+const paraLerNaRecorrente = texto => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+
+const UNIDADES = {dia:'dia', dias:'dia', day:'dia', days:'dia', semana:'semana', semanas:'semana', week:'semana', weeks:'semana',
+  mes:'mes', meses:'mes', month:'mes', months:'mes', ano:'ano', anos:'ano', year:'ano', years:'ano'};
+const PELO_NOME = {diaria:[1,'dia'], diario:[1,'dia'], semanal:[1,'semana'], quinzenal:[2,'semana'], mensal:[1,'mes'], bimestral:[2,'mes'],
+  trimestral:[3,'mes'], quadrimestral:[4,'mes'], semestral:[6,'mes'], anual:[1,'ano'], daily:[1,'dia'], weekly:[1,'semana'],
+  monthly:[1,'mes'], yearly:[1,'ano']};
+
+// "a cada 3 meses", "todo mês", "trimestral", "every 2 weeks" → {quantidade, unidade}; null quando não dá para ler.
+function lerIntervalo(valor) {
+  const texto = paraLerNaRecorrente(valor).replace(/\s+/g, ' ');
+  if (PELO_NOME[texto]) { const [quantidade, unidade] = PELO_NOME[texto]; return {quantidade, unidade}; }
+  const partes = /^(?:a cada|cada|todo|toda|todos os|todas as|de|every)? ?(\d{1,3})? ?([a-z]+)$/.exec(texto);
+  const unidade = partes && UNIDADES[partes[2]];
+  const quantidade = partes?.[1] ? Number(partes[1]) : 1;
+  return unidade && quantidade > 0 ? {quantidade, unidade} : null;
+}
+
+const NOMES_DAS_UNIDADES = {dia:['dia','dias'], semana:['semana','semanas'], mes:['mês','meses'], ano:['ano','anos']};
+function intervaloPorExtenso({quantidade, unidade}) {
+  const [um, varios] = NOMES_DAS_UNIDADES[unidade];
+  if (quantidade === 1) return unidade === 'semana' ? 'toda semana' : 'todo '+um;
+  return 'a cada '+quantidade+' '+varios;
+}
+
+const doisDigitos = n => String(n).padStart(2, '0');
+// Meses a mais (ou a menos) pelo calendário; o dia que o mês não tem vira o último dele (31/01 + 1 mês = 28/02).
+function somarMeses(data, meses) {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  const total = ano * 12 + (mes - 1) + meses;
+  const novoAno = Math.floor(total / 12), novoMes = total % 12 + 1;
+  const ultimo = new Date(Date.UTC(novoAno, novoMes, 0)).getUTCDate();
+  return String(novoAno).padStart(4, '0')+'-'+doisDigitos(novoMes)+'-'+doisDigitos(Math.min(dia, ultimo));
+}
+
+function somarIntervalo(data, {quantidade, unidade}, vezes = 1) {
+  const n = quantidade * vezes;
+  if (unidade === 'dia') return Dominio.somarDias(data, n);
+  if (unidade === 'semana') return Dominio.somarDias(data, 7 * n);
+  return somarMeses(data, unidade === 'ano' ? 12 * n : n);
+}
+
+// "7 dias antes", "2 semanas", "1 mês antes", "no dia", 10 → o intervalo do aviso; sem nada, uma semana.
+const AVISO_PADRAO = {quantidade:7, unidade:'dia'};
+function lerAviso(valor) {
+  if (valor === null || valor === undefined || valor === '') return AVISO_PADRAO;
+  if (typeof valor === 'number') return valor >= 0 ? {quantidade:Math.floor(valor), unidade:'dia'} : AVISO_PADRAO;
+  const texto = paraLerNaRecorrente(valor).replace(/\s+antes$/, '').trim();
+  if (/^(no (proprio )?dia|0|0 dias?)$/.test(texto)) return {quantidade:0, unidade:'dia'};
+  if (/^\d{1,3}$/.test(texto)) return {quantidade:Number(texto), unidade:'dia'};
+  return lerIntervalo(texto) ?? AVISO_PADRAO;
+}
+
+// O valor da propriedade pelo nome, sem diferença de acento ou maiúscula (proxima = Próxima), e o nome como está escrito.
+function propriedadeDaNota(nota, nome) {
+  const chave = Object.keys(nota.propriedades ?? {}).find(k => paraLerNaRecorrente(k) === nome);
+  return chave === undefined ? {chave:null, valor:null} : {chave, valor:nota.propriedades[chave]};
+}
+
+const ehRecorrente = nota => paraLerNaRecorrente(nota.tipo ?? propriedadeDaNota(nota, 'tipo').valor) === 'recorrente';
+
+const LINHA_DO_HISTORICO = /^[ \t]*[-*+][ \t]+(\d{4}-\d{2}-\d{2})[ \t]*·[ \t]*feita em[ \t]+(\d{4}-\d{2}-\d{2})/;
+function historicoDoTexto(texto) {
+  return String(texto ?? '').split(/\r\n|\r|\n/).flatMap(linha => {
+    const partes = LINHA_DO_HISTORICO.exec(linha);
+    return partes && Dominio.dataValida(partes[1]) && Dominio.dataValida(partes[2]) ? [{vez:partes[1], feitaEm:partes[2]}] : [];
+  });
+}
+
+// O destino de "[[Nota]]", "[[pasta/Nota|apelido]]" ou "Nota", sem a seção e sem o .md.
+function alvoDoLink(valor) {
+  const texto = String(valor ?? '').trim();
+  const link = /^\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/.exec(texto);
+  return (link ? link[1] : texto).trim().replace(/\.md$/i, '');
+}
+
+const semExtensao = caminho => caminho.replace(/\.md$/i, '');
+const nomeDoArquivo = caminho => semExtensao(caminho).split('/').at(-1);
+
+// A nota da vez aponta para a recorrente pelo nome do arquivo (ou pelo caminho) e diz que vez é.
+function apontaPara(nota, recorrente) {
+  const alvo = Dominio.paraComparar(alvoDoLink(propriedadeDaNota(nota, 'recorrente').valor));
+  return Boolean(alvo) && (alvo === Dominio.paraComparar(nomeDoArquivo(recorrente.caminho)) || alvo === Dominio.paraComparar(semExtensao(recorrente.caminho)));
+}
+
+function textoDaData(valor) {
+  const texto = typeof valor === 'string' ? valor.trim() : '';
+  return Dominio.dataValida(texto) ? texto : null;
+}
+
+// A leitura de uma nota recorrente: o intervalo, a próxima vez, o aviso, o histórico e o problema, se houver.
+function lerRecorrente(nota) {
+  const intervalo = lerIntervalo(propriedadeDaNota(nota, 'repete').valor);
+  const proxima = textoDaData(propriedadeDaNota(nota, 'proxima').valor);
+  const aviso = lerAviso(propriedadeDaNota(nota, 'avisar').valor);
+  const problema = !intervalo ? 'Escreva em “repete” de quanto em quanto tempo ela volta (ex.: a cada 3 meses).' :
+    !proxima ? 'Escreva em “proxima” a data da próxima vez (AAAA-MM-DD).' : null;
+  return {nota, intervalo, proxima, aviso, problema, rotulo:intervalo ? intervaloPorExtenso(intervalo) : '', historico:historicoDoTexto(nota.texto)};
+}
+
+// As notas recorrentes do dono (sem os templates e sem as encerradas, que estão pausadas ou arquivadas).
+function recorrentesDoVault(notas, configuracaoDaDiaria) {
+  return Dominio.semOsTemplates(notas, configuracaoDaDiaria).filter(nota => ehRecorrente(nota) && !Dominio.encerrada(nota)).map(lerRecorrente);
+}
+
+// A vez de cada recorrente, como um item das listas: a data é a próxima; visível desde o aviso; a nota da vez, se
+// o dono já começou; o andamento é o do checklist dela.
+function vezesDasRecorrentes(recorrentes, notas, tarefas, hoje) {
+  return recorrentes.filter(r => !r.problema).map(recorrente => {
+    const {nota, proxima, aviso} = recorrente;
+    const daVez = notas.find(outra => outra !== nota && apontaPara(outra, nota) && textoDaData(propriedadeDaNota(outra, 'vez').valor) === proxima) ?? null;
+    const doChecklist = daVez ? tarefas.filter(item => item.nota === daVez) : [];
+    return {
+      vez:true, nota, recorrente, data:proxima, notaDaVez:daVez,
+      andamento:daVez ? {feitas:doChecklist.filter(item => item.tarefa.feita).length, total:doChecklist.length} : null,
+      avisoDesde:somarIntervalo(proxima, aviso, -1),
+      atrasada:proxima < hoje
+    };
+  });
+}
+
+const vezVisivel = (item, hoje) => item.atrasada || item.avisoDesde <= hoje || item.notaDaVez !== null;
+
+// As datas das próximas vezes, da próxima até `ate` (para o calendário), no máximo 400.
+function datasDasProximas({intervalo, proxima}, ate) {
+  const datas = [];
+  for (let i = 0, data = proxima; data <= ate && i < 400; i++, data = somarIntervalo(proxima, intervalo, i)) datas.push(data);
+  return datas;
+}
+
+// A próxima vez depois de concluir a vez `vez` no dia `feitaEm`: pelo calendário, a primeira depois do dia em que foi feita.
+function proximaDepoisDe(vez, intervalo, feitaEm) {
+  let i = 1, data = somarIntervalo(vez, intervalo, i);
+  while (data <= feitaEm && i < 10000) data = somarIntervalo(vez, intervalo, ++i);
+  return data;
+}
+
+// O texto do arquivo (sem BOM, com \n) com a próxima nova e a linha da vez no fim do Histórico (que nasce no fim
+// da nota se faltar); null quando o frontmatter não pôde ser editado.
+function concluirNoTexto(texto, {chaveDaProxima, vez, feitaEm, proxima, linkDaVez = ''}) {
+  const editado = Dominio.editarPropriedades(texto, [{chave:chaveDaProxima ?? 'proxima', valor:{emYaml:proxima}}]);
+  if (editado.tipo !== 'editado') return null;
+  const linha = '- '+vez+' · feita em '+feitaEm+(linkDaVez ? ' · '+linkDaVez : '');
+  const {corpo} = Dominio.separar(editado.texto);
+  const cabeca = editado.texto.slice(0, editado.texto.length - corpo.length);
+  const linhas = corpo.split('\n');
+  const titulo = linhas.findIndex(l => /^#{1,6}[ \t]+hist[oó]rico[ \t]*$/i.test(l.trim()));
+  if (titulo < 0) {
+    const semFim = corpo.replace(/\n+$/, '');
+    return cabeca+(semFim ? semFim+'\n\n' : '')+'## Histórico\n\n'+linha+'\n';
+  }
+  const nivel = linhas[titulo].trim().match(/^#+/)[0].length;
+  let fim = linhas.findIndex((l, i) => i > titulo && /^#{1,6}[ \t]/.test(l) && l.match(/^#+/)[0].length <= nivel);
+  if (fim < 0) fim = linhas.length;
+  let ultima = fim - 1;
+  while (ultima > titulo && !linhas[ultima].trim()) ultima--;
+  const novas = ultima === titulo ? ['', linha] : [linha];
+  linhas.splice(ultima + 1, 0, ...novas);
+  const resultado = linhas.join('\n');
+  return cabeca+(resultado.endsWith('\n') ? resultado : resultado+'\n');
+}
+
+// O checklist que a nota da vez recebe: as linhas da seção "O que fazer" (sem ela, todas as tarefas do corpo),
+// com as caixas abertas.
+function checklistDoMolde(corpo) {
+  const linhas = String(corpo ?? '').split(/\r\n|\r|\n/);
+  const titulo = linhas.findIndex(l => /^#{1,6}[ \t]+o que fazer[ \t]*$/i.test(paraLerNaRecorrente(l)));
+  let trecho;
+  if (titulo >= 0) {
+    const nivel = linhas[titulo].trim().match(/^#+/)[0].length;
+    let fim = linhas.findIndex((l, i) => i > titulo && /^#{1,6}[ \t]/.test(l) && l.match(/^#+/)[0].length <= nivel);
+    trecho = linhas.slice(titulo + 1, fim < 0 ? linhas.length : fim);
+  } else trecho = linhas.filter(l => /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\]/.test(l));
+  while (trecho.length && !trecho[0].trim()) trecho.shift();
+  while (trecho.length && !trecho.at(-1).trim()) trecho.pop();
+  return trecho.map(l => l.replace(/^([ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)[xX](\])/, '$1 $2')).join('\n');
+}
+
+const dataEmPortugues = data => data.split('-').reverse().join('/');
+
+// O texto da nota da vez: aponta para a recorrente e diz a vez; traz o checklist do molde e o lugar das anotações.
+function textoDaNotaDaVez(recorrente) {
+  const {nota, proxima} = recorrente;
+  const checklist = checklistDoMolde(nota.texto);
+  return '---\nrecorrente: "[['+nomeDoArquivo(nota.caminho)+']]"\nvez: '+proxima+'\n---\n# '+nota.titulo+' · '+dataEmPortugues(proxima)+'\n\n'+
+    (checklist ? checklist+'\n\n' : '')+'## Anotações\n\n';
+}
+
+// O texto da nota recorrente nova, criada pela captura.
+function textoDaRecorrenteNova(titulo, intervalo, proxima) {
+  return '---\ntipo: recorrente\nrepete: '+intervaloPorExtenso(intervalo)+'\nproxima: '+proxima+'\navisar: 7 dias antes\n---\n# '+titulo+
+    '\n\n## O que fazer\n\n- [ ] \n\n## Como\n\n\n## Histórico\n';
+}
+
+// O que a linha da vez diz embaixo do título: o intervalo, o prazo e o andamento.
+function situacaoDaVez(item, hoje) {
+  const {recorrente, data, andamento} = item;
+  const dias = Math.round((Date.parse(data+'T12:00:00Z') - Date.parse(hoje+'T12:00:00Z')) / 864e5);
+  const quando = dias === 0 ? 'vence hoje' : dias === 1 ? 'vence amanhã' : dias > 1 ? 'vence em '+dataEmPortugues(data).slice(0, 5)+' ('+dias+' dias)' :
+    dias === -1 ? 'venceu ontem' : 'venceu em '+dataEmPortugues(data)+' ('+-dias+' dias)';
+  const feito = andamento ? ' · em andamento'+(andamento.total ? ' · '+andamento.feitas+'/'+andamento.total : '') : '';
+  return recorrente.rotulo+' · '+quando+feito;
+}
+
 const dataLocal = (d = new Date()) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 
 function segundaDaSemana(dia) {
@@ -15227,7 +15456,7 @@ function atrasosPorPeriodo(atrasadas, hoje) {
 }
 
 // O texto em claro existe apenas enquanto o arquivo é interpretado.
-function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria) {
+function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria, vezes = [], hoje = '') {
   const dias = new Map();
   function incluir(data, atividade) {
     if (!dias.has(data)) dias.set(data, []);
@@ -15242,6 +15471,11 @@ function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria) {
   }
   for (const {data, nota, tarefa} of tarefas) {
     if (data) incluir(data, {tipo:'tarefa', nota, tarefa});
+  }
+  // A vez de cada tarefa recorrente e as seguintes, previstas pelo intervalo, até dois anos à frente.
+  for (const vez of vezes) {
+    datasDasProximas(vez.recorrente, Dominio.somarDias(hoje, 730)).forEach((data, i) =>
+      incluir(data, {tipo:'recorrente', nota:vez.nota, vez, prevista:i > 0}));
   }
   return dias;
 }
@@ -15325,7 +15559,10 @@ function montarIndice(notas, configuracaoDaDiaria, hoje, organizacao = organizac
   notas.sort((a,b) => a.caminho.localeCompare(b.caminho, 'pt-BR'));
   pastas = [...pastas];
   const conexoes = Dominio.resolverConexoes({ notas, anexos: [] });
-  const tarefas = Dominio.tarefasDoVault(notas, configuracaoDaDiaria);
+  // As caixas da nota recorrente são o molde da vez: não são tarefas do dono (como as dos templates).
+  const tarefas = Dominio.tarefasDoVault(notas, configuracaoDaDiaria).filter(item => !ehRecorrente(item.nota));
+  const recorrentes = recorrentesDoVault(notas, configuracaoDaDiaria);
+  const vezes = vezesDasRecorrentes(recorrentes, notas, tarefas, hoje);
   const diarias = Dominio.indexarDiarias(notas, configuracaoDaDiaria);
   const elegiveis = Dominio.semOsTemplates(notas, configuracaoDaDiaria);
   const projetos = projetosDaArvore({notas, pastas, organizacao, configuracaoDaDiaria, tarefas, hoje});
@@ -15340,9 +15577,12 @@ function montarIndice(notas, configuracaoDaDiaria, hoje, organizacao = organizac
   colecoes.novidades.sort((a,b) => diaDaEdicao(b).localeCompare(diaDaEdicao(a)) || b.versao.modificadoEm - a.versao.modificadoEm);
   return {
     notas, configuracaoDaDiaria, porCaminho: new Map(notas.map(n => [n.caminho, n])), conexoes,
-    tarefas, diarias, atividades: atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria),
+    tarefas, diarias, atividades: atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria, vezes, hoje),
     organizacao, colecoes, abertas:tarefas.filter(t => !t.tarefa.feita).length,
-    atrasadas:tarefas.filter(t => Dominio.atrasada(t, hoje)).sort((a,b) => a.data.localeCompare(b.data)),
+    // A vez atrasada de uma recorrente conta entre as atrasadas (ela tem `vez: true` e não tem linha).
+    atrasadas:[...tarefas.filter(t => Dominio.atrasada(t, hoje)), ...vezes.filter(v => v.atrasada)].sort((a,b) => a.data.localeCompare(b.data)),
+    // As recorrentes (com o problema de leitura, se houver) e a vez de cada uma.
+    recorrentes, vezes,
     projetos,
     // As notas principais dos projetos (a de mesmo nome da pasta): a ficha oferece o status de projeto.
     notasDeProjeto: new Set(projetos.filter(p => !p.semNota).map(p => p.caminho)),
@@ -15373,6 +15613,9 @@ function exemploDoDia(hoje, organizacao) {
     ['4. Archives/Mostra de inverno.md', marcacao('nota', '# Mostra de inverno\n\nMemória da exposição de gravuras.')],
     ['3. Resources/Gravura/Guia de tintas.md', marcacao('artigo', '# Guia de tintas\n\nProvas de cor para impressão em papel.')],
     ['2. Areas/Ateliê/Organização da bancada.md', marcacao('nota', '# Organização da bancada\n\nCuidados com os materiais da oficina.')],
+    ['2. Areas/Ateliê/Limpeza dos rolos da prensa.md', marcacao('recorrente', '# Limpeza dos rolos da prensa\n\n## O que fazer\n\n- [ ] Rolo de tinta\n- [ ] Rolo de pressão\n- [ ] Conferir a folga da mesa\n\n'+
+      '## Como\n\nPano sem fiapo e solvente leve; o rolo seca deitado, longe do sol.\n\n## Histórico\n\n- '+somarMeses(depois, -3)+' · feita em '+somarMeses(depois, -3)+'\n',
+      'repete: a cada 3 meses\nproxima: '+depois+'\navisar: 7 dias antes\n')],
     ['4. Archives/Exposições/Mostra de primavera.md', marcacao('nota', '# Mostra de primavera\n\nRegistro da exposição de ilustrações.')],
     ['0. Inbox/Ideia para o cartaz.md', marcacao('nota', '# Ideia para o cartaz\n\nUsar a gravura da mostra de inverno no cartaz da oficina.')],
     ['0. Inbox/Fornecedor de papel.md', marcacao('nota', '# Fornecedor de papel\n\nAnotar o contato que a vizinha indicou.')],
@@ -16967,8 +17210,9 @@ function botoesDoMes(dia) {
   }).join('');
 }
 
-function rotuloDaAtividade({tipo, nota, tarefa, minutos, vence}) {
+function rotuloDaAtividade({tipo, nota, tarefa, minutos, vence, vez, prevista}) {
   if (tarefa) return tarefa.feita ? 'Tarefa concluída' : 'Tarefa aberta';
+  if (tipo === 'recorrente') return 'Recorrente · '+vez.recorrente.rotulo+(prevista ? ' · prevista' : vez.notaDaVez ? ' · em andamento' : '');
   if (tipo === 'compromisso') {
     const hora = minutos == null ? '' : ' · ' + [Math.floor(minutos / 60), minutos % 60].map(n => String(n).padStart(2,'0')).join(':');
     return (nota.tipo === 'reuniao' ? 'Reunião' : 'Agendado') + hora + (vence ? ' · Prazo' : '');
@@ -19905,6 +20149,130 @@ document.addEventListener('click', evento => {
   if (botao) marcarTarefa(botao);
 });
 
+// A vez de uma tarefa recorrente nas listas: a caixa conclui a vez (avança a próxima e escreve o histórico na nota
+// recorrente), Começar cria a nota da vez com o checklist do molde, e o título abre a nota recorrente. Nada é
+// gravado sem o gesto do dono.
+let gravandoVez = false;
+
+function linhaDaVez(item) {
+  const {nota, notaDaVez} = item;
+  const caminho = escapar(nota.caminho);
+  const titulo = escapar(nota.titulo);
+  const livre = podeMoverNoKanban();
+  const marcador = nota.exemplo && !exemplo ? ' · Exemplo' : '';
+  const bloqueio = livre ? '' : ' aria-disabled="true" title="Abra o vault com permissão de escrita para concluir a vez"';
+  const acao = notaDaVez ?
+    '<button type="button" class="neutro acao-da-vez" data-nota="'+escapar(notaDaVez.caminho)+'" title="Abrir a nota desta vez">Abrir a vez</button>' :
+    '<button type="button" class="neutro acao-da-vez" data-comecar-vez="'+caminho+'"'+(livre ? '' : ' aria-disabled="true"')+
+      ' title="Criar a nota desta vez com o checklist">Começar</button>';
+  return '<div class="linha-tarefa linha-da-vez"'+(item.atrasada ? ' data-atrasada' : '')+'>'+
+    '<button type="button" class="caixa-tarefa" role="checkbox" data-concluir-vez="'+caminho+'" aria-checked="false" aria-label="Concluir a vez: '+titulo+'"'+bloqueio+'>'+caixaEmPixels+'</button>'+
+    '<button type="button" class="abrir-tarefa" data-nota="'+caminho+'"><span class="texto-da-tarefa"><strong><span class="riscavel">'+titulo+'</span></strong><small>'+
+    escapar(situacaoDaVez(item, hoje)+marcador)+'<span class="selo-andamento selo-recorrente">recorrente</span></small></span></button>'+acao+'</div>';
+}
+
+// As recorrentes que o EON não consegue ler (sem o intervalo ou sem a próxima): ficam à vista para o dono corrigir.
+function painelDasRecorrentesComProblema() {
+  const comProblema = indice.recorrentes.filter(r => r.problema);
+  if (!comProblema.length) return '';
+  return '<section class="painel"><h2>Recorrentes para conferir <small>'+comProblema.length+'</small></h2>'+
+    comProblema.map(r => botaoNota(r.nota, '<strong>'+escapar(r.nota.titulo)+'</strong><small>'+escapar(r.problema)+'</small>')).join('')+'</section>';
+}
+
+const vezDoCaminho = caminho => indice.vezes.find(item => item.nota.caminho === caminho);
+const ondeFicou = gravada => gravada.noVault ? ' · salvo no vault' : ' · só nesta sessão (exemplo)';
+
+async function comecarVez(botao) {
+  const item = vezDoCaminho(botao.dataset.comecarVez);
+  if (!item || gravandoVez) return;
+  if (item.notaDaVez) { lerNota(item.notaDaVez.caminho, origemDaLeitura()); return; }
+  gravandoVez = true;
+  try {
+    const caminho = await criarNotaNova(item.nota.titulo+' '+item.data, pastaDoCaminho(item.nota.caminho), textoDaNotaDaVez(item.recorrente));
+    if (!caminho) return;
+    lerNota(caminho, origemDaLeitura());
+    mostrarRecado('Vez começada: '+item.nota.titulo+(acessoAoVault ? ' · salvo no vault' : ' · só nesta sessão (exemplo)'));
+  } catch (erro) {
+    mostrarRecado(erro instanceof DOMException ? 'Falha ao criar a nota da vez. Confira a permissão do vault.' : erro.message, true);
+  } finally {
+    gravandoVez = false;
+  }
+}
+
+// Grava `editar(texto)` na nota se ela ainda é a versão `versao`; devolve o resultado de gravarNoVault e a nota salva.
+async function gravarNaRecorrente(nota, versao, editar, pedido) {
+  let salva = null;
+  const gravada = await gravarNoVault(nota, fonte => Dominio.naVezDoArquivo(fonte, nota.caminho, async arquivo => {
+    const aberta = await arquivo.abrir();
+    if (!aberta || !Dominio.mesmaVersao(aberta.versao, versao)) return {tipo:'conflito', noDisco:aberta};
+    if (aberta.bloqueio) return {tipo:'recusada', motivo:aberta.bloqueio};
+    const texto = editar(aberta.texto);
+    if (texto === null) return {tipo:'recusada', motivo:'O frontmatter de “'+nota.titulo+'” não pôde ser editado. Confira o YAML da nota.'};
+    const resultado = await arquivo.salvar(aberta, texto);
+    if (resultado.tipo === 'salva') salva = resultado.nota;
+    return resultado;
+  }), pedido);
+  return {gravada, salva};
+}
+
+async function concluirVez(botao) {
+  const item = vezDoCaminho(botao.dataset.concluirVez);
+  if (!item || gravandoVez) return;
+  if (!podeMoverNoKanban()) {
+    mostrarRecado('Pasta aberta somente para leitura. Para concluir a vez, abra o vault com permissão de escrita.', true);
+    return;
+  }
+  const {nota, recorrente, data:vez, notaDaVez} = item;
+  const proxima = proximaDepoisDe(vez, recorrente.intervalo, hoje);
+  const pulou = proxima !== somarIntervalo(vez, recorrente.intervalo);
+  const inicio = performance.now();
+  let antes = null;
+  gravandoVez = true;
+  mostrarMarca(botao, true);
+  try {
+    const {gravada, salva} = await gravarNaRecorrente(nota, nota.versao, texto => {
+      antes = texto;
+      return concluirNoTexto(texto, {chaveDaProxima:propriedadeDaNota(nota, 'proxima').chave, vez, feitaEm:hoje, proxima,
+        linkDaVez:notaDaVez ? '[['+nomeDoArquivo(notaDaVez.caminho)+']]' : ''});
+    }, 'Autorize a edição da pasta para concluir a vez.');
+    if (!gravada) return;
+    if (gravada.conflito) { mostrarRecado('A nota “'+nota.titulo+'” mudou fora do EON e já foi relida. Confira e conclua de novo.', true); return; }
+    document.dispatchEvent(new CustomEvent('eon:conclusao', {detail:{diaLimpo:false}}));
+    const texto = 'Concluída: '+nota.titulo+' · a próxima é em '+dataEmPortugues(proxima)+
+      (pulou ? ' (as vezes que já tinham passado ficaram para trás)' : '')+ondeFicou(gravada);
+    mostrarRecado(texto, false, salva && antes !== null ? {rotulo:'Desfazer', executar:() => desfazerConclusao(nota.caminho, salva.versao, antes)} : null);
+  } catch (erro) {
+    mostrarRecado(erro instanceof DOMException ? 'Falha ao gravar a nota recorrente. Confira a permissão do vault.' : erro.message, true);
+  } finally {
+    gravandoVez = false;
+    setTimeout(desenhar, Math.max(0, inicio + DURACAO_DA_MARCA - performance.now()));
+  }
+}
+
+// Volta a nota recorrente ao texto de antes da conclusão, se ninguém a mudou depois.
+async function desfazerConclusao(caminho, versao, antes) {
+  const nota = indice.porCaminho.get(caminho);
+  if (!nota || gravandoVez) return;
+  gravandoVez = true;
+  try {
+    const {gravada} = await gravarNaRecorrente(nota, versao, () => antes, 'Autorize a edição da pasta para desfazer.');
+    if (!gravada) return;
+    mostrarRecado(gravada.conflito ? 'A nota “'+nota.titulo+'” mudou depois da conclusão; desfaça à mão.' : 'Desfeito: a vez de '+nota.titulo+' está aberta de novo'+ondeFicou(gravada), gravada.conflito);
+  } catch (erro) {
+    mostrarRecado(erro instanceof DOMException ? 'Falha ao gravar a nota recorrente. Confira a permissão do vault.' : erro.message, true);
+  } finally {
+    gravandoVez = false;
+    desenhar();
+  }
+}
+
+document.addEventListener('click', evento => {
+  const concluir = evento.target.closest('[data-concluir-vez]');
+  if (concluir) { concluirVez(concluir); return; }
+  const comecar = evento.target.closest('[data-comecar-vez]');
+  if (comecar) comecarVez(comecar);
+});
+
 // A folha: o painel lateral que mostra a nota ao lado da lista, no lugar de um modal.
 // Espiar divide a tela com a lista; a mesa toma a tela inteira e leva a lista num trilho à esquerda.
 // Um [[link]] da nota empilha outra folha; as anteriores viram lombadas à esquerda, e a pilha é a própria
@@ -20501,6 +20869,15 @@ const captura = document.getElementById('captura');
 const campoDaCaptura = document.getElementById('texto-da-captura');
 let quandoDaCaptura = null;
 let tipoDaCaptura = 'tarefa';
+// A recorrente nova: de quantos em quantos meses ela volta (a primeira vez fica a um intervalo de hoje; muda na ficha).
+let mesesDaCaptura = 3;
+const INTERVALOS_DA_CAPTURA = [[1, 'Todo mês'], [3, 'A cada 3 meses'], [6, 'A cada 6 meses'], [12, 'Todo ano']];
+const intervaloDaCaptura = () => mesesDaCaptura === 12 ? {quantidade:1, unidade:'ano'} : {quantidade:mesesDaCaptura, unidade:'mes'};
+// A recorrente nasce na pasta à vista (a do projeto aberto, a de Entrada, Áreas, Recursos ou Arquivo); fora delas, em Áreas,
+// porque o que se repete é responsabilidade contínua.
+function pastaDaRecorrenteNova() {
+  return ['entrada', 'areas', 'resources', 'archive'].includes(pagina) || (pagina === 'projetos' && projetoAtual) ? pastaDaNotaNova() : indice.organizacao.pastas.areas;
+}
 let gravandoCaptura = false;
 
 // A nota nova nasce na pasta que está à vista: a do projeto aberto, a de Projects (como projeto novo, veja
@@ -20514,7 +20891,7 @@ function pastaDaNotaNova() {
 }
 
 function prepararCaptura() {
-  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota']].map(([id, rotulo]) =>
+  captura.querySelector('.tipo-da-captura').innerHTML = [['tarefa', 'Tarefa'], ['nota', 'Nota'], ['recorrente', 'Recorrente']].map(([id, rotulo]) =>
     '<button type="button" class="chip-do-bilhete" data-tipo-captura="'+id+'" aria-pressed="'+(id === tipoDaCaptura)+'">'+rotulo+'</button>').join('');
   captura.dataset.tipo = tipoDaCaptura;
   if (tipoDaCaptura === 'nota') {
@@ -20525,6 +20902,16 @@ function prepararCaptura() {
     const onde = viraProjeto() ? (pasta ? 'Nasce em '+pasta+' como projeto novo (a pasta e a nota principal)' : 'Escolha a pasta dos projetos em Ajustes') :
       'Nasce em '+(pasta || 'a raiz do vault');
     document.getElementById('destino-da-captura').textContent = onde+' · Enter abre para escrever · Esc fecha';
+    return;
+  }
+  if (tipoDaCaptura === 'recorrente') {
+    campoDaCaptura.placeholder = 'O que se repete (ex.: Revisão dos no-breaks)';
+    campoDaCaptura.setAttribute('aria-label', 'Título da tarefa recorrente');
+    captura.querySelector('.quando-da-captura').innerHTML = INTERVALOS_DA_CAPTURA.map(([meses, rotulo]) =>
+      '<button type="button" class="chip-do-bilhete" data-intervalo-captura="'+meses+'" aria-pressed="'+(meses === mesesDaCaptura)+'">'+rotulo+'</button>').join('');
+    const primeira = somarIntervalo(hoje, intervaloDaCaptura());
+    document.getElementById('destino-da-captura').textContent = 'Nasce em '+(pastaDaRecorrenteNova() || 'a raiz do vault')+
+      ' · primeira vez em '+dataEmPortugues(primeira)+' (muda na ficha) · Enter abre para escrever · Esc fecha';
     return;
   }
   campoDaCaptura.placeholder = 'Nova tarefa';
@@ -20586,8 +20973,34 @@ async function criarNotaDaCaptura() {
   }
 }
 
+// A recorrente nova nasce com o molde (repete, proxima, avisar e as seções) e abre para escrever o checklist.
+async function criarRecorrenteDaCaptura() {
+  const titulo = campoDaCaptura.value.trim();
+  if (!titulo || gravandoCaptura) return;
+  gravandoCaptura = true;
+  captura.setAttribute('aria-busy', 'true');
+  try {
+    const intervalo = intervaloDaCaptura();
+    const caminho = await criarNotaNova(titulo, pastaDaRecorrenteNova(), textoDaRecorrenteNova(titulo, intervalo, somarIntervalo(hoje, intervalo)));
+    if (!caminho) return;
+    campoDaCaptura.value = '';
+    captura.hidePopover();
+    document.dispatchEvent(new CustomEvent('eon:captura'));
+    lerNota(caminho, origemDaLeitura());
+    // O cursor já fica na primeira caixa do checklist, depois do "- [ ] ".
+    abrirEscrita({linha:4, coluna:6});
+    mostrarRecado('Recorrente criada: '+titulo+' · escreva o checklist em “O que fazer”.');
+  } catch (erro) {
+    mostrarRecado(erro instanceof DOMException ? 'Falha ao criar a nota. Confira a permissão do vault.' : erro.message, true);
+  } finally {
+    gravandoCaptura = false;
+    captura.removeAttribute('aria-busy');
+  }
+}
+
 async function gravarCaptura() {
   if (tipoDaCaptura === 'nota') return criarNotaDaCaptura();
+  if (tipoDaCaptura === 'recorrente') return criarRecorrenteDaCaptura();
   const linha = linhaDaTarefaNova(campoDaCaptura.value, quandoDaCaptura, hoje);
   if (!linha || gravandoCaptura) return;
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para capturar tarefas, abra o vault com permissão de escrita.', true); return; }
@@ -20636,6 +21049,13 @@ captura.addEventListener('click', evento => {
   const tipo = evento.target.closest('[data-tipo-captura]');
   if (tipo) {
     tipoDaCaptura = tipo.dataset.tipoCaptura;
+    prepararCaptura();
+    campoDaCaptura.focus();
+    return;
+  }
+  const intervalo = evento.target.closest('[data-intervalo-captura]');
+  if (intervalo) {
+    mesesDaCaptura = Number(intervalo.dataset.intervaloCaptura);
     prepararCaptura();
     campoDaCaptura.focus();
     return;
@@ -21500,7 +21920,7 @@ async function terminarGravacoes(escrita) {
   return escrita.rascunho === escrita.base;
 }
 
-async function abrirEscrita({linha = null, fim = false} = {}) {
+async function abrirEscrita({linha = null, coluna = 0, fim = false} = {}) {
   const nota = notaDaFolha();
   if (!nota) return;
   if (folha.escrita?.caminho === nota.caminho) { campoDaEscrita()?.focus(); return; }
@@ -21512,7 +21932,7 @@ async function abrirEscrita({linha = null, fim = false} = {}) {
   } catch { mostrarRecado('Autorize a edição da pasta: clique em Escrever de novo.', true); return; }
   if (acesso !== acessoAoVault || notaDaFolha() !== nota) return;
   const texto = nota.texto;
-  const focar = fim ? texto.length : linha !== null ? inicioDaLinha(texto, linha) : 0;
+  const focar = fim ? texto.length : linha !== null ? Math.min(texto.length, inicioDaLinha(texto, linha) + coluna) : 0;
   folha.escrita = {caminho:nota.caminho, base:texto, rascunho:texto, focar, salvando:null, timer:null};
   desenharFolha();
 }
@@ -21648,8 +22068,8 @@ async function escolherNoPortal(campo, posicao) {
   escreverNoCampo(campo, linkDaNota(caminho, indice.notas), inicio, fim);
 }
 
-// Cria uma nota vazia na pasta (a Caixa de entrada, se nada for dito) e devolve o caminho dela.
-async function criarNotaNova(titulo, pasta) {
+// Cria uma nota na pasta (a Caixa de entrada, se nada for dito), vazia ou com o texto dado, e devolve o caminho dela.
+async function criarNotaNova(titulo, pasta, conteudo = '') {
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para criar notas, abra o vault com permissão de escrita.', true); return null; }
   const tentados = new Set();
   const conhecidos = new Set([...indice.porCaminho.keys()].map(c => Dominio.paraComparar(c)));
@@ -21658,7 +22078,7 @@ async function criarNotaNova(titulo, pasta) {
     const caminho = caminhoDaNotaNova(pasta, titulo, ocupado);
     let existia = false;
     const gravada = await gravarNoVault({caminho}, fonte => Dominio.naVezDoArquivo(fonte, caminho, async arquivo => {
-      const aberta = await arquivo.criar('');
+      const aberta = await arquivo.criar(conteudo);
       if (!aberta) { existia = true; return {tipo:'sem-mudancas'}; }
       return {tipo:'gravada', nota:await Dominio.notaDaAberta(fonte, aberta)};
     }), 'Autorize a edição da pasta para criar a nota.');
@@ -22142,7 +22562,9 @@ function diariaDeHoje() {
 function contasDoDia() {
   const deHoje = indice.tarefas.filter(item => item.data === hoje);
   const feitas = deHoje.filter(item => feitaNaTela(item)).length;
-  return {abertas:deHoje.length - feitas, feitas, atrasadas:indice.atrasadas.length};
+  // A vez de uma recorrente que vence hoje conta como aberta (concluída, ela passa para a próxima data).
+  const vezes = indice.vezes.filter(item => item.data === hoje).length;
+  return {abertas:deHoje.length - feitas + vezes, feitas, atrasadas:indice.atrasadas.length};
 }
 
 
@@ -22708,6 +23130,7 @@ function origemDaTarefa(nota, data) {
 }
 function linhasDeTarefas(lista, origem = origemDaTarefa) {
   return lista.map(item=>{
+    if (item.vez) return linhaDaVez(item);
     const {nota,tarefa,data}=item;
     const feita=feitaNaTela(item);
     const andamento=!feita && tarefaEmAndamento(tarefa) ? '<span class="selo-andamento">em andamento</span>' : '';
@@ -22753,15 +23176,19 @@ function tarefas() {
   const montar=lista => kanban ? topo+'<div class="hoje hoje-com-quadro">'+dia+lista+'</div>' :
     topo+'<div class="hoje">'+dia+'<div class="tarefas-de-hoje">'+lista+'</div></div>';
   if (soConcluidas) return montar(kanban ? quadroKanban('tarefas',concluidas,true) : painel('Tarefas concluídas',concluidas,'Nenhuma tarefa concluída.'));
-  if (aba==='todas') return montar(kanban ? quadroKanban('tarefas',todas) : painel('Todas as tarefas',todas,'Nenhuma tarefa nas notas deste vault.'));
+  if (aba==='todas') return montar(kanban ? quadroKanban('tarefas',todas) : painel('Todas as tarefas',[...indice.vezes,...todas],'Nenhuma tarefa nas notas deste vault.'));
   if (aba==='atrasadas') return montar(indice.atrasadas.length ? '<div class="periodos-da-agenda">'+paineisDeAtrasos()+'</div>' :
     painel('Atrasadas',[],'Nenhuma tarefa atrasada.'));
   const deHoje=todas.filter(t=>t.data===hoje);
   const semanaSeguinte=Dominio.somarDias(hoje,7);
   const proximas=todas.filter(t=>!t.tarefa.feita && t.data>hoje && t.data<=semanaSeguinte).sort((a,b)=>a.data.localeCompare(b.data));
   if (kanban) return montar(quadroKanban('tarefas',[...deHoje,...proximas]));
-  return montar('<div class="periodos-da-agenda">'+painel('Tarefas de hoje',deHoje,'Nenhuma tarefa para hoje.')+paineisDeAtrasos()+
-    painel('Próximos 7 dias',proximas,'Nenhuma tarefa aberta nos próximos sete dias.')+'</div>');
+  // A vez das recorrentes entra na agenda desde o aviso (que pode vir antes da semana); as atrasadas já estão nas atrasadas.
+  const vezes=indice.vezes.filter(v=>vezVisivel(v,hoje));
+  const proximasComVezes=[...proximas,...vezes.filter(v=>v.data>hoje)].sort((a,b)=>a.data.localeCompare(b.data));
+  const alem=proximasComVezes.some(item=>item.data>semanaSeguinte);
+  return montar('<div class="periodos-da-agenda">'+painel('Tarefas de hoje',[...vezes.filter(v=>v.data===hoje),...deHoje],'Nenhuma tarefa para hoje.')+paineisDeAtrasos()+
+    painel(alem ? 'Próximos dias' : 'Próximos 7 dias',proximasComVezes,'Nenhuma tarefa aberta nos próximos sete dias.')+painelDasRecorrentesComProblema()+'</div>');
 }
 // Os projetos do primeiro nível; os de dentro aparecem na página do projeto de cima.
 const projetosDoTopo = () => indice.projetos.filter(p => !p.pai);

@@ -1370,3 +1370,8 @@ body[data-levando] #dock .lugar-do-dock{outline:2px dashed color-mix(in srgb,var
 .placa-da-rua:is(:hover,.acesa){border-color:var(--acento);background:#ffffff12}
 .placa-da-rua.em-alerta{border-color:#ff4d5e;background:#ff4d5e14}
 .placa-da-rua.em-alerta small{color:#ff8a94}
+/* A vez de uma tarefa recorrente: o selo verde-água e o botão Começar (ou Abrir a vez) no fim da linha. */
+.selo-andamento.selo-recorrente{color:#a7d9c4;border-color:#a7d9c470}
+.linha-da-vez .acao-da-vez{flex:none;padding:3px 9px;font-size:12px}
+.linha-da-vez[data-atrasada] small{color:#ee7873}
+.sinal-atividade.recorrente{border-color:#a7d9c4}

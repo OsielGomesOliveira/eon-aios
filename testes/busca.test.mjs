@@ -5,7 +5,7 @@ import { createContext, runInContext } from 'node:vm';
 
 // Exercita a interpretação e a busca sobre as mesmas notas que chegam à tela, sem navegador.
 const contexto = createContext({ TextEncoder, TextDecoder });
-for (const arquivo of ['dominio', 'capas-das-pastas', 'projetos', 'mover', 'vault', 'busca']) {
+for (const arquivo of ['dominio', 'capas-das-pastas', 'projetos', 'mover', 'recorrentes', 'vault', 'busca']) {
   const fonte = readFileSync(new URL('../src/' + arquivo + '.js', import.meta.url), 'utf8');
   runInContext(fonte, contexto);
 }

@@ -64,6 +64,7 @@ function origemDaTarefa(nota, data) {
 }
 function linhasDeTarefas(lista, origem = origemDaTarefa) {
   return lista.map(item=>{
+    if (item.vez) return linhaDaVez(item);
     const {nota,tarefa,data}=item;
     const feita=feitaNaTela(item);
     const andamento=!feita && tarefaEmAndamento(tarefa) ? '<span class="selo-andamento">em andamento</span>' : '';
@@ -109,15 +110,19 @@ function tarefas() {
   const montar=lista => kanban ? topo+'<div class="hoje hoje-com-quadro">'+dia+lista+'</div>' :
     topo+'<div class="hoje">'+dia+'<div class="tarefas-de-hoje">'+lista+'</div></div>';
   if (soConcluidas) return montar(kanban ? quadroKanban('tarefas',concluidas,true) : painel('Tarefas concluídas',concluidas,'Nenhuma tarefa concluída.'));
-  if (aba==='todas') return montar(kanban ? quadroKanban('tarefas',todas) : painel('Todas as tarefas',todas,'Nenhuma tarefa nas notas deste vault.'));
+  if (aba==='todas') return montar(kanban ? quadroKanban('tarefas',todas) : painel('Todas as tarefas',[...indice.vezes,...todas],'Nenhuma tarefa nas notas deste vault.'));
   if (aba==='atrasadas') return montar(indice.atrasadas.length ? '<div class="periodos-da-agenda">'+paineisDeAtrasos()+'</div>' :
     painel('Atrasadas',[],'Nenhuma tarefa atrasada.'));
   const deHoje=todas.filter(t=>t.data===hoje);
   const semanaSeguinte=Dominio.somarDias(hoje,7);
   const proximas=todas.filter(t=>!t.tarefa.feita && t.data>hoje && t.data<=semanaSeguinte).sort((a,b)=>a.data.localeCompare(b.data));
   if (kanban) return montar(quadroKanban('tarefas',[...deHoje,...proximas]));
-  return montar('<div class="periodos-da-agenda">'+painel('Tarefas de hoje',deHoje,'Nenhuma tarefa para hoje.')+paineisDeAtrasos()+
-    painel('Próximos 7 dias',proximas,'Nenhuma tarefa aberta nos próximos sete dias.')+'</div>');
+  // A vez das recorrentes entra na agenda desde o aviso (que pode vir antes da semana); as atrasadas já estão nas atrasadas.
+  const vezes=indice.vezes.filter(v=>vezVisivel(v,hoje));
+  const proximasComVezes=[...proximas,...vezes.filter(v=>v.data>hoje)].sort((a,b)=>a.data.localeCompare(b.data));
+  const alem=proximasComVezes.some(item=>item.data>semanaSeguinte);
+  return montar('<div class="periodos-da-agenda">'+painel('Tarefas de hoje',[...vezes.filter(v=>v.data===hoje),...deHoje],'Nenhuma tarefa para hoje.')+paineisDeAtrasos()+
+    painel(alem ? 'Próximos dias' : 'Próximos 7 dias',proximasComVezes,'Nenhuma tarefa aberta nos próximos sete dias.')+painelDasRecorrentesComProblema()+'</div>');
 }
 // Os projetos do primeiro nível; os de dentro aparecem na página do projeto de cima.
 const projetosDoTopo = () => indice.projetos.filter(p => !p.pai);

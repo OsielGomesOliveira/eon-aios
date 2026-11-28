@@ -184,7 +184,7 @@ async function terminarGravacoes(escrita) {
   return escrita.rascunho === escrita.base;
 }
 
-async function abrirEscrita({linha = null, fim = false} = {}) {
+async function abrirEscrita({linha = null, coluna = 0, fim = false} = {}) {
   const nota = notaDaFolha();
   if (!nota) return;
   if (folha.escrita?.caminho === nota.caminho) { campoDaEscrita()?.focus(); return; }
@@ -196,7 +196,7 @@ async function abrirEscrita({linha = null, fim = false} = {}) {
   } catch { mostrarRecado('Autorize a edição da pasta: clique em Escrever de novo.', true); return; }
   if (acesso !== acessoAoVault || notaDaFolha() !== nota) return;
   const texto = nota.texto;
-  const focar = fim ? texto.length : linha !== null ? inicioDaLinha(texto, linha) : 0;
+  const focar = fim ? texto.length : linha !== null ? Math.min(texto.length, inicioDaLinha(texto, linha) + coluna) : 0;
   folha.escrita = {caminho:nota.caminho, base:texto, rascunho:texto, focar, salvando:null, timer:null};
   desenharFolha();
 }
@@ -332,8 +332,8 @@ async function escolherNoPortal(campo, posicao) {
   escreverNoCampo(campo, linkDaNota(caminho, indice.notas), inicio, fim);
 }
 
-// Cria uma nota vazia na pasta (a Caixa de entrada, se nada for dito) e devolve o caminho dela.
-async function criarNotaNova(titulo, pasta) {
+// Cria uma nota na pasta (a Caixa de entrada, se nada for dito), vazia ou com o texto dado, e devolve o caminho dela.
+async function criarNotaNova(titulo, pasta, conteudo = '') {
   if (!podeMoverNoKanban()) { mostrarRecado('Pasta aberta somente para leitura. Para criar notas, abra o vault com permissão de escrita.', true); return null; }
   const tentados = new Set();
   const conhecidos = new Set([...indice.porCaminho.keys()].map(c => Dominio.paraComparar(c)));
@@ -342,7 +342,7 @@ async function criarNotaNova(titulo, pasta) {
     const caminho = caminhoDaNotaNova(pasta, titulo, ocupado);
     let existia = false;
     const gravada = await gravarNoVault({caminho}, fonte => Dominio.naVezDoArquivo(fonte, caminho, async arquivo => {
-      const aberta = await arquivo.criar('');
+      const aberta = await arquivo.criar(conteudo);
       if (!aberta) { existia = true; return {tipo:'sem-mudancas'}; }
       return {tipo:'gravada', nota:await Dominio.notaDaAberta(fonte, aberta)};
     }), 'Autorize a edição da pasta para criar a nota.');

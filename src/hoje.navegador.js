@@ -17,7 +17,9 @@ function diariaDeHoje() {
 function contasDoDia() {
   const deHoje = indice.tarefas.filter(item => item.data === hoje);
   const feitas = deHoje.filter(item => feitaNaTela(item)).length;
-  return {abertas:deHoje.length - feitas, feitas, atrasadas:indice.atrasadas.length};
+  // A vez de uma recorrente que vence hoje conta como aberta (concluída, ela passa para a próxima data).
+  const vezes = indice.vezes.filter(item => item.data === hoje).length;
+  return {abertas:deHoje.length - feitas + vezes, feitas, atrasadas:indice.atrasadas.length};
 }
 
 

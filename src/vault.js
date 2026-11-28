@@ -18,7 +18,7 @@ function atrasosPorPeriodo(atrasadas, hoje) {
 }
 
 // O texto em claro existe apenas enquanto o arquivo é interpretado.
-function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria) {
+function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria, vezes = [], hoje = '') {
   const dias = new Map();
   function incluir(data, atividade) {
     if (!dias.has(data)) dias.set(data, []);
@@ -33,6 +33,11 @@ function atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria) {
   }
   for (const {data, nota, tarefa} of tarefas) {
     if (data) incluir(data, {tipo:'tarefa', nota, tarefa});
+  }
+  // A vez de cada tarefa recorrente e as seguintes, previstas pelo intervalo, até dois anos à frente.
+  for (const vez of vezes) {
+    datasDasProximas(vez.recorrente, Dominio.somarDias(hoje, 730)).forEach((data, i) =>
+      incluir(data, {tipo:'recorrente', nota:vez.nota, vez, prevista:i > 0}));
   }
   return dias;
 }
@@ -116,7 +121,10 @@ function montarIndice(notas, configuracaoDaDiaria, hoje, organizacao = organizac
   notas.sort((a,b) => a.caminho.localeCompare(b.caminho, 'pt-BR'));
   pastas = [...pastas];
   const conexoes = Dominio.resolverConexoes({ notas, anexos: [] });
-  const tarefas = Dominio.tarefasDoVault(notas, configuracaoDaDiaria);
+  // As caixas da nota recorrente são o molde da vez: não são tarefas do dono (como as dos templates).
+  const tarefas = Dominio.tarefasDoVault(notas, configuracaoDaDiaria).filter(item => !ehRecorrente(item.nota));
+  const recorrentes = recorrentesDoVault(notas, configuracaoDaDiaria);
+  const vezes = vezesDasRecorrentes(recorrentes, notas, tarefas, hoje);
   const diarias = Dominio.indexarDiarias(notas, configuracaoDaDiaria);
   const elegiveis = Dominio.semOsTemplates(notas, configuracaoDaDiaria);
   const projetos = projetosDaArvore({notas, pastas, organizacao, configuracaoDaDiaria, tarefas, hoje});
@@ -131,9 +139,12 @@ function montarIndice(notas, configuracaoDaDiaria, hoje, organizacao = organizac
   colecoes.novidades.sort((a,b) => diaDaEdicao(b).localeCompare(diaDaEdicao(a)) || b.versao.modificadoEm - a.versao.modificadoEm);
   return {
     notas, configuracaoDaDiaria, porCaminho: new Map(notas.map(n => [n.caminho, n])), conexoes,
-    tarefas, diarias, atividades: atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria),
+    tarefas, diarias, atividades: atividadesPorDia(notas, tarefas, diarias, configuracaoDaDiaria, vezes, hoje),
     organizacao, colecoes, abertas:tarefas.filter(t => !t.tarefa.feita).length,
-    atrasadas:tarefas.filter(t => Dominio.atrasada(t, hoje)).sort((a,b) => a.data.localeCompare(b.data)),
+    // A vez atrasada de uma recorrente conta entre as atrasadas (ela tem `vez: true` e não tem linha).
+    atrasadas:[...tarefas.filter(t => Dominio.atrasada(t, hoje)), ...vezes.filter(v => v.atrasada)].sort((a,b) => a.data.localeCompare(b.data)),
+    // As recorrentes (com o problema de leitura, se houver) e a vez de cada uma.
+    recorrentes, vezes,
     projetos,
     // As notas principais dos projetos (a de mesmo nome da pasta): a ficha oferece o status de projeto.
     notasDeProjeto: new Set(projetos.filter(p => !p.semNota).map(p => p.caminho)),
@@ -164,6 +175,9 @@ function exemploDoDia(hoje, organizacao) {
     ['4. Archives/Mostra de inverno.md', marcacao('nota', '# Mostra de inverno\n\nMemória da exposição de gravuras.')],
     ['3. Resources/Gravura/Guia de tintas.md', marcacao('artigo', '# Guia de tintas\n\nProvas de cor para impressão em papel.')],
     ['2. Areas/Ateliê/Organização da bancada.md', marcacao('nota', '# Organização da bancada\n\nCuidados com os materiais da oficina.')],
+    ['2. Areas/Ateliê/Limpeza dos rolos da prensa.md', marcacao('recorrente', '# Limpeza dos rolos da prensa\n\n## O que fazer\n\n- [ ] Rolo de tinta\n- [ ] Rolo de pressão\n- [ ] Conferir a folga da mesa\n\n'+
+      '## Como\n\nPano sem fiapo e solvente leve; o rolo seca deitado, longe do sol.\n\n## Histórico\n\n- '+somarMeses(depois, -3)+' · feita em '+somarMeses(depois, -3)+'\n',
+      'repete: a cada 3 meses\nproxima: '+depois+'\navisar: 7 dias antes\n')],
     ['4. Archives/Exposições/Mostra de primavera.md', marcacao('nota', '# Mostra de primavera\n\nRegistro da exposição de ilustrações.')],
     ['0. Inbox/Ideia para o cartaz.md', marcacao('nota', '# Ideia para o cartaz\n\nUsar a gravura da mostra de inverno no cartaz da oficina.')],
     ['0. Inbox/Fornecedor de papel.md', marcacao('nota', '# Fornecedor de papel\n\nAnotar o contato que a vizinha indicou.')],

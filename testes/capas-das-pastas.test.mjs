@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { createContext, runInContext } from 'node:vm';
 
 const ctx = createContext({TextEncoder, TextDecoder});
-for (const nome of ['dominio','cenas-tematicas','cenarios-ilustrados','capas-das-pastas','projetos','mover','vault']) {
+for (const nome of ['dominio','cenas-tematicas','cenarios-ilustrados','capas-das-pastas','projetos','mover','recorrentes', 'vault']) {
   runInContext(readFileSync(new URL('../src/'+nome+'.js', import.meta.url), 'utf8'), ctx);
 }
 

@@ -14818,11 +14818,12 @@ function todasAsPastas(notas, pastas) {
 }
 
 // Os projetos de todos os níveis, na ordem das pastas. `pai` é o caminho do projeto de cima (null no primeiro nível).
+// Só a pasta com nota, em qualquer profundidade, é projeto: a vazia e a só com anexos (Banheiro/anexos), não.
 function projetosDaArvore({notas, pastas = [], organizacao, configuracaoDaDiaria, tarefas, hoje}) {
-  const caminhos = todasAsPastas(notas, pastas);
+  const caminhos = todasAsPastas(notas, []);
   const templates = configuracaoDaDiaria?.pastaDosTemplates;
   const doTemplate = pasta => templates && (Dominio.paraComparar(pasta) === Dominio.paraComparar(templates) || Dominio.dentroDaPasta(pasta, templates));
-  const raizes = pastasDeProjetos(organizacao, caminhos);
+  const raizes = pastasDeProjetos(organizacao, todasAsPastas(notas, pastas));
   const daArvore = new Map();
   for (const caminho of caminhos) {
     if (doTemplate(caminho) || !raizes.some(raiz => Dominio.dentroDaPasta(caminho, raiz))) continue;

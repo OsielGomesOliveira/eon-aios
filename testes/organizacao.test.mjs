@@ -85,10 +85,10 @@ test('a pasta dos anexos vem das Configurações e só aceita um caminho do vaul
   assert.equal(organizacaoDoVault({}).anexos, '');
 });
 
-test('toda pasta dentro da pasta dos projetos é um projeto, e cada subpasta é um subprojeto', async () => {
+test('toda pasta com nota dentro da pasta dos projetos é um projeto, e cada subpasta é um subprojeto', async () => {
   const P = '1.projects/Reforma da Casa/';
   const pastas = new Set(['1.projects', '1.projects/Reforma da Casa', P+'Cozinha', P+'Quarto', P+'Sala', P+'Sala/Fotos',
-    '1.projects/Vazia', '0. Inbox']);
+    P+'Cozinha/anexos', '1.projects/Vazia', '0. Inbox']);
   const indice = await lerPasta([
     nota(P+'Reforma da Casa.md', '- [x] Contratar', 'status: ativo\ninicio: 2025-06-01\nprazo: 2025-07-01'),
     nota(P+'Contatos.md', ''),
@@ -99,10 +99,10 @@ test('toda pasta dentro da pasta dos projetos é um projeto, e cada subpasta é 
     nota('0. Inbox/Solto.md', '- [ ] Fora', 'tipo: projeto')
   ], '2025-06-15', pastas);
   const projeto = Object.fromEntries(Array.from(indice.projetos, p => [p.titulo, p]));
-  assert.deepEqual(Object.keys(projeto), ['Reforma da Casa', 'Cozinha', 'Quarto', 'Sala', 'Fotos', 'Vazia']);
+  // A pasta vazia e a só com anexos (Cozinha/anexos) não são projeto.
+  assert.deepEqual(Object.keys(projeto), ['Reforma da Casa', 'Cozinha', 'Quarto', 'Sala', 'Fotos']);
   const reforma = projeto['Reforma da Casa'];
   assert.equal(reforma.pai, null);
-  assert.equal(projeto.Vazia.pai, null);
   assert.equal(projeto.Cozinha.pai, reforma.caminho);
   assert.equal(projeto.Fotos.pai, projeto.Sala.caminho);
   // A barra soma tudo que está dentro da pasta; a do subprojeto, só a dele.

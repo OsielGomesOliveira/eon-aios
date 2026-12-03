@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const ler = nome => readFileSync(new URL('../' + nome, import.meta.url));
-const html = ler('EON AIOS.html').toString('utf8');
+const html = ler('EON-AIOS.html').toString('utf8');
 
 for (const nome of ['tarefas', 'projetos', 'notas']) {
   test('o HTML leva a ilustração animada de ' + nome, () => {

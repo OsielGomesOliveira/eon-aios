@@ -37,4 +37,4 @@ const vigia = "addEventListener('error', e => { const a = document.getElementByI
   "if (a && a.textContent.startsWith('Verificando')) a.textContent = 'O painel parou ao abrir (' + (e.message || 'erro desconhecido') + '). Recarregue a página.'; });";
 pagina = pagina.replace('<!-- programa -->', () => '<script>' + vigia + '</script>\n<script>\n' + scripts.join('\n').replace(/<\/script/gi, '<\\/script') + '\n</script>');
 // O endereço usado no chat e o arquivo portátil abrem a mesma página diretamente.
-await Promise.all(['src/pagina.html', 'EON AIOS.html'].map(nome => writeFile(local(nome), pagina)));
+await Promise.all(['src/pagina.html', 'EON-AIOS.html'].map(nome => writeFile(local(nome), pagina)));

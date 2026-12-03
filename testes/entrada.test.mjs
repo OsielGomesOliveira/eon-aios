@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 test('o link de entrada do chat abre o painel completo sem redirecionamento', () => {
   const entrada = readFileSync(new URL('../src/pagina.html', import.meta.url), 'utf8');
-  const portatil = readFileSync(new URL('../EON AIOS.html', import.meta.url), 'utf8');
+  const portatil = readFileSync(new URL('../EON-AIOS.html', import.meta.url), 'utf8');
   assert.equal(entrada, portatil);
   assert.match(entrada, /<style>/);
   assert.match(entrada, /<script>/);
@@ -12,7 +12,7 @@ test('o link de entrada do chat abre o painel completo sem redirecionamento', ()
 });
 
 test('os dois cursores acompanham o HTML que abre direto do disco', () => {
-  const html = readFileSync(new URL('../EON AIOS.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../EON-AIOS.html', import.meta.url), 'utf8');
   for (const nome of ['seta', 'mao']) {
     const desenho = readFileSync(new URL('../src/cursores/'+nome+'.svg', import.meta.url));
     assert.ok(html.includes('data:image/svg+xml;base64,'+desenho.toString('base64')), nome);
@@ -20,7 +20,7 @@ test('os dois cursores acompanham o HTML que abre direto do disco', () => {
 });
 
 test('o modal Sobre leva o filme, a imagem em repouso e a assinatura dentro do HTML portátil', () => {
-  const pagina = readFileSync(new URL('../EON AIOS.html', import.meta.url), 'utf8');
+  const pagina = readFileSync(new URL('../EON-AIOS.html', import.meta.url), 'utf8');
   const sobre = pagina.match(/<dialog id="sobre-eon"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
   assert.ok(sobre);
   for (const [arquivo, atributo, tipo] of [
